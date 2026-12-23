@@ -21,19 +21,25 @@ class Menu extends Screen {
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
+        ctx.drawCenteredTextWithShadow(textRenderer, "L U M E N", width / 2, 12, 0xFFB99AFF);
         for (int c = 0; c < COLUMNS.length; c++) {
             int x = left(c);
-            row(ctx, x, 30, COLUMNS[c], 0xFF9B6CFF);
+            int rows = ITEMS[c].length + (c == 0 && expanded ? Config.MODES.length + 3 : 0);
+            ctx.fill(x - 2, 28, x + 93, 50 + rows * 18, 0xE0121219);
+            ctx.fill(x - 2, 28, x + 93, 30, 0xFF9B6CFF);
+            ctx.drawCenteredTextWithShadow(textRenderer, COLUMNS[c], x + 45, 35, 0xFFFFFFFF);
             int y = 48;
             for (String[] item : ITEMS[c]) {
-                row(ctx, x, y, item[0], color(item[1]));
+                row(ctx, x, y, item[0], Config.on(item[1]), mx, my);
                 y += 18;
             }
             if (c == 0 && expanded) {
-                row(ctx, x, y, "Режим: " + Config.MODES[Config.mode()], 0xF0262636); y += 18;
-                row(ctx, x, y, "Мобы", color("mobs")); y += 18;
-                row(ctx, x, y, "Игроки", color("players")); y += 18;
-                row(ctx, x, y, "Животные", color("animals"));
+                for (int m = 0; m < Config.MODES.length; m++, y += 18)
+                    row(ctx, x, y, Config.MODES[m], Config.mode() == m, mx, my);
+                for (String[] t : new String[][]{{"Мобы", "mobs"}, {"Игроки", "players"}, {"Животные", "animals"}}) {
+                    row(ctx, x, y, t[0], Config.on(t[1]), mx, my);
+                    y += 18;
+                }
             }
         }
         ctx.drawCenteredTextWithShadow(textRenderer,
@@ -41,11 +47,11 @@ class Menu extends Screen {
     }
 
     private int left(int column) { return width / 2 - 188 + column * 95; }
-    private int color(String key) { return Config.on(key) ? 0xF05B3FA8 : 0xF016161E; }
-
-    private void row(DrawContext ctx, int x, int y, String text, int bg) {
-        ctx.fill(x, y, x + 91, y + 17, bg);
-        ctx.drawCenteredTextWithShadow(textRenderer, text, x + 45, y + 5, 0xFFFFFFFF);
+    private void row(DrawContext ctx, int x, int y, String text, boolean on, int mx, int my) {
+        boolean hover = mx >= x && mx < x + 91 && my >= y && my < y + 17;
+        ctx.fill(x, y, x + 91, y + 17, hover ? 0xFF2C2C3D : 0xFF1B1B26);
+        if (on) ctx.fill(x, y, x + 3, y + 17, 0xFF9B6CFF);
+        ctx.drawTextWithShadow(textRenderer, text, x + 9, y + 5, on ? 0xFFFFFFFF : 0xFF77778A);
     }
 
     @Override
@@ -60,10 +66,11 @@ class Menu extends Screen {
             }
             if (c == 0 && expanded) {
                 int s = i - ITEMS[c].length;
-                if (s == 0) Config.nextMode();
-                else if (s == 1) Config.toggle("mobs");
-                else if (s == 2) Config.toggle("players");
-                else if (s == 3) Config.toggle("animals");
+                int n = Config.MODES.length;
+                if (s < n) Config.setMode(s);
+                else if (s == n) Config.toggle("mobs");
+                else if (s == n + 1) Config.toggle("players");
+                else if (s == n + 2) Config.toggle("animals");
                 return true;
             }
         }

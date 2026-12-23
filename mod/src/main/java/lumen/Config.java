@@ -20,7 +20,7 @@ final class Config {
         try { return Math.floorMod(Integer.parseInt(P.getProperty("mode", "1")), MODES.length); }
         catch (NumberFormatException e) { return 1; }
     }
-    static void nextMode() { P.setProperty("mode", String.valueOf((mode() + 1) % MODES.length)); save(); }
+    static void setMode(int m) { P.setProperty("mode", String.valueOf(m)); save(); }
     private static void save() {
         try (Writer w = Files.newBufferedWriter(FILE)) { P.store(w, "Lumen"); } catch (IOException ignored) {}
     }

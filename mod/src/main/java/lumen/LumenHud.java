@@ -30,6 +30,7 @@ public class LumenHud implements ClientModInitializer {
             if (world.isClient) KillEffects.attacked(entity);
             return ActionResult.PASS;
         });
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(KillEffects::render);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new Menu());
             KillEffects.tick(mc);
