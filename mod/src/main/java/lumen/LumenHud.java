@@ -48,7 +48,7 @@ public class LumenHud implements ClientModInitializer {
         String title = "Lumen  |  " + mc.getCurrentFps() + " FPS  |  " + ping + " ms";
         if (Config.on("panel")) {
         ctx.fill(4, 4, 30 + mc.textRenderer.getWidth(title), 24, 0xB016161E);
-        ctx.fill(4, 24, 30 + mc.textRenderer.getWidth(title), 25, 0xFF9B6CFF);
+        ctx.fill(4, 24, 30 + mc.textRenderer.getWidth(title), 25, Config.color());
         ctx.drawTexture(RenderPipelines.GUI_TEXTURED, ICON, 6, 6, 0, 0, 16, 16, 16, 16);
         ctx.drawTextWithShadow(mc.textRenderer, title, 26, 10, 0xFFFFFFFF);
         }

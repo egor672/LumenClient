@@ -17,7 +17,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.Identifier;
 
 final class KillEffects {
-    private static final int FLIGHT = 80; // тики полёта фантома, меньше = быстрее
+    private static final int FLIGHT = 44; // тики полёта фантома, меньше = быстрее
     private static final Map<LivingEntity, Integer> hit = new HashMap<>();
     private static final List<Drone> drones = new ArrayList<>();
     private static final Random R = new Random();

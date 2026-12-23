@@ -20,6 +20,11 @@ final class Config {
         try { return Math.floorMod(Integer.parseInt(P.getProperty("mode", "1")), MODES.length); }
         catch (NumberFormatException e) { return 1; }
     }
+    static int color() {
+        try { return 0xFF000000 | Integer.parseInt(P.getProperty("color", "10185983")); }
+        catch (NumberFormatException e) { return 0xFF9B6CFF; }
+    }
+    static void setColor(int c) { P.setProperty("color", String.valueOf(c & 0xFFFFFF)); save(); }
     static void setMode(int m) { P.setProperty("mode", String.valueOf(m)); save(); }
     private static void save() {
         try (Writer w = Files.newBufferedWriter(FILE)) { P.store(w, "Lumen"); } catch (IOException ignored) {}
