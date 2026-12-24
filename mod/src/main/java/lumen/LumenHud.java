@@ -31,6 +31,7 @@ public class LumenHud implements ClientModInitializer {
             return ActionResult.PASS;
         });
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(KillEffects::render);
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(Fx::render);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new Menu());
             KillEffects.tick(mc);
@@ -39,7 +40,7 @@ public class LumenHud implements ClientModInitializer {
 
     private void render(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.options.hudHidden) return;
+        if (mc.player == null || mc.options.hudHidden || !Config.on("hud")) return;
 
         var entry = mc.getNetworkHandler() == null ? null
                 : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());

@@ -25,18 +25,19 @@ final class KillEffects {
     private static int nextId = -1000;
 
     private static final class Drone {
-        Vec3d from, to; Entity ghost; DroneSound sound; int age;
+        Vec3d from, to; Entity ghost; DroneSound sound; double ground; int age;
     }
 
     static void attacked(Entity e) {
-        if (e instanceof LivingEntity living && living.isAlive()) hit.put(living, 100);
+        if (e instanceof LivingEntity living && living.isAlive()) { hit.put(living, 100); Fx.target(living); }
     }
 
     static void tick(MinecraftClient mc) {
         ClientWorld world = mc.world;
-        if (world != last) { hit.clear(); drones.clear(); last = world; }
+        if (world != last) { hit.clear(); drones.clear(); Fx.clear(); last = world; }
         if (world == null || mc.isPaused()) return;
 
+        Fx.tick();
         var it = hit.entrySet().iterator();
         while (it.hasNext()) {
             var entry = it.next();
@@ -56,6 +57,7 @@ final class KillEffects {
                 if (d.sound != null) d.sound.stop();
                 if (d.ghost != null) world.removeEntity(d.ghost.getId(), Entity.RemovalReason.DISCARDED);
                 explode(world, d.to);
+                Fx.add(Fx.SCORCH, d.to, d.ground);
                 flying.remove();
                 continue;
             }
@@ -80,22 +82,18 @@ final class KillEffects {
         Vec3d pos = new Vec3d(e.getX(), e.getY() + e.getHeight() / 2, e.getZ());
         switch (Config.mode()) {
             case 0 -> {
-                burst(world, new DustParticleEffect(0xAA0000, 1.5f), pos, 25, 0.3);
-                burst(world, new BlockStateParticleEffect(ParticleTypes.BLOCK,
-                        Blocks.REDSTONE_BLOCK.getDefaultState()), pos, 15, 0.3);
+                Fx.add(Fx.BLOOD, pos, e.getY());
+                sound(world, pos, SoundEvents.ENTITY_SLIME_SQUISH, 2f, 0.6f);
             }
             case 1 -> launch(world, pos, e);
             case 2 -> {
-                LightningEntity bolt = new LightningEntity(EntityType.LIGHTNING_BOLT, world);
-                bolt.setCosmetic(true);
-                bolt.setPosition(e.getX(), e.getY(), e.getZ());
-                bolt.setId(nextId--);
-                world.addEntity(bolt);
+                Fx.add(Fx.LIGHTNING, pos, e.getY());
+                sound(world, pos, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, 4f);
+                sound(world, pos, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 3f);
             }
             default -> {
-                burst(world, ParticleTypes.SOUL, pos, 12, 0.08);
-                burst(world, ParticleTypes.SOUL_FIRE_FLAME, pos, 15, 0.12);
-                sound(world, pos, SoundEvents.PARTICLE_SOUL_ESCAPE.value(), 2f);
+                Fx.add(Fx.SOULS, pos, e.getY());
+                sound(world, pos, SoundEvents.PARTICLE_SOUL_ESCAPE.value(), 3f);
             }
         }
     }
@@ -104,6 +102,7 @@ final class KillEffects {
         Drone d = new Drone();
         double angle = R.nextDouble() * Math.PI * 2;
         d.to = target;
+        d.ground = victim.getY();
         d.from = target.add(Math.cos(angle) * 40, 24, Math.sin(angle) * 40);
         // копия моба стоит на месте, пока не прилетит дрон
         if (!(victim instanceof PlayerEntity)

@@ -20,6 +20,11 @@ final class Config {
         try { return Math.floorMod(Integer.parseInt(P.getProperty("mode", "1")), MODES.length); }
         catch (NumberFormatException e) { return 1; }
     }
+    static int espMode() {
+        try { return Math.floorMod(Integer.parseInt(P.getProperty("espMode", "0")), 3); }
+        catch (NumberFormatException e) { return 1; }
+    }
+    static void setEspMode(int m) { P.setProperty("espMode", String.valueOf(m)); save(); }
     static int color() {
         try { return 0xFF000000 | Integer.parseInt(P.getProperty("color", "10185983")); }
         catch (NumberFormatException e) { return 0xFF9B6CFF; }
