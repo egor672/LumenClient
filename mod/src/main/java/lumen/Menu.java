@@ -5,9 +5,10 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 class Menu extends Screen {
-    private static final String[] COLUMNS = {"Визуал", "Мир", "Настройки"};
+    private static final String[] COLUMNS = {"Визуал", "Эффекты", "Мир", "Настройки"};
     private static final String[][][] ITEMS = {
         {{"Kill Effect", "kill"}, {"Target ESP", "esp"}, {"HUD", "hud"}, {"Gui", "gui"}},
+        {{"China Hat", "hat"}, {"Trails", "trails"}, {"Jump Circles", "jumps"}, {"Hit Particles", "hits"}},
         {{"Листья вокруг", "leaves"}},
         {{"Звуки", "sounds"}}
     };
@@ -36,14 +37,14 @@ class Menu extends Screen {
         return Text.literal(s).styled(st -> st.withFont(net.minecraft.util.Identifier.of("lumen", "ui")));
     }
 
-    private int left(int column) { return width / 2 - 141 + column * 95; }
+    private int left(int column) { return width / 2 - 188 + column * 95; }
     private int popupX() { return width / 2 - 100; }
 
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         int accent = Config.color();
-        ctx.drawCenteredTextWithShadow(textRenderer, ui("L U M E N  v11"), width / 2, 12, accent);
+        ctx.drawCenteredTextWithShadow(textRenderer, ui("L U M E N  v12"), width / 2, 12, accent);
         for (int c = 0; c < COLUMNS.length; c++) {
             int x = left(c);
             round(ctx, x - 2, 28, 95, 24 + ITEMS[c].length * 19, 0xE0121219);

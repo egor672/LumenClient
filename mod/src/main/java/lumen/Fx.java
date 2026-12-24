@@ -13,13 +13,17 @@ import net.minecraft.world.RaycastContext;
 import org.joml.Matrix4f;
 
 final class Fx {
-    static final int BLOOD = 0, LIGHTNING = 1, SOULS = 2, SCORCH = 3;
+    static final int BLOOD = 0, LIGHTNING = 1, SOULS = 2, SCORCH = 3, HIT = 4;
+    private static final LinkedList<Vec3d> trail = new LinkedList<>();
+    private static final List<Vec3d> jumps = new ArrayList<>();
+    private static final List<Integer> jumpStart = new ArrayList<>();
+    private static boolean wasOnGround = true;
     static final String[] ESP = {"Ромб", "Призраки", "Кольцо"};
     private static final class Effect {
         final int type, life; final Vec3d pos; final double ground; final long seed; int age;
         Effect(int type, Vec3d pos, double ground) {
             this.type = type; this.pos = pos; this.ground = ground; this.seed = System.nanoTime();
-            this.life = type == LIGHTNING ? 24 : type == SOULS ? 75 : type == LIGHTNING ? 24 : 80;
+            this.life = type == LIGHTNING ? 24 : type == SOULS ? 75 : type == LIGHTNING ? 24 : type == HIT ? 14 : 80;
         }
     }
     private static final List<Effect> list = new ArrayList<>();
@@ -46,21 +50,39 @@ final class Fx {
         }
         if (Config.on(kind)) { target = e; targetTime = 100; }
     }
-    static void clear() { list.clear(); target = null; }
+    static void clear() { list.clear(); trail.clear(); jumps.clear(); jumpStart.clear(); target = null; }
 
     static void tick() {
         ticks++;
+        var player = MinecraftClient.getInstance().player;
+        if (player != null) {
+            Vec3d feet = new Vec3d(player.getX(), player.getY(), player.getZ());
+            // след: запоминаем, где игрок был недавно
+            if (Config.on("trails") && (trail.isEmpty() || trail.getFirst().squaredDistanceTo(feet) > 0.01)) trail.addFirst(feet);
+            else if (!trail.isEmpty()) trail.removeLast();
+            while (trail.size() > 20) trail.removeLast();
+            if (Config.on("jumps") && wasOnGround && !player.isOnGround() && player.getVelocity().y > 0) {
+                jumps.add(feet);
+                jumpStart.add(ticks);
+            }
+            wasOnGround = player.isOnGround();
+        }
+        while (!jumpStart.isEmpty() && ticks - jumpStart.get(0) > 18) {
+            jumpStart.remove(0);
+            jumps.remove(0);
+        }
         list.removeIf(e -> ++e.age >= e.life);
         if (target != null && (--targetTime <= 0 || !target.isAlive() || target.isRemoved())) target = null;
     }
 
     static void render(WorldRenderContext ctx) {
-        if (ctx.consumers() == null || (list.isEmpty() && target == null)) return;
+        if (ctx.consumers() == null || MinecraftClient.getInstance().player == null) return;
         buf = ctx.consumers().getBuffer(RenderLayer.getDebugQuads());
         matrix = ctx.matrixStack().peek().getPositionMatrix();
         cam = ctx.camera().getPos();
         float delta = ctx.tickCounter().getTickProgress(false);
         for (Effect e : list) draw(e, e.age + delta);
+        extras(delta);
         if (target != null && Config.on("esp")) esp(target.getLerpedPos(delta), ticks + delta);
     }
 
@@ -68,7 +90,17 @@ final class Fx {
         Random r = new Random(e.seed);
         double fade = Math.min(1, (e.life - t) / 15);
         Vec3d floor = new Vec3d(e.pos.x, e.ground + 0.02, e.pos.z);
-        if (e.type == BLOOD) {
+        if (e.type == HIT) {
+            for (int i = 0; i < 12; i++) {
+                double a = r.nextDouble() * 6.28, v = 0.04 + r.nextDouble() * 0.07;
+                Vec3d p = e.pos.add(Math.cos(a) * v * t, (r.nextDouble() - 0.3) * 0.1 * t, Math.sin(a) * v * t);
+                Vec3d x = side(p).multiply(0.13), y = new Vec3d(0, 0.13, 0);
+                double f = 1 - t / e.life;
+                glow(p, 0.13, color(Config.color(), 0.8 * f));
+                glowLine(p.subtract(x), p.add(x), 0.04, color(0xFFFFFF, f));
+                glowLine(p.subtract(y), p.add(y), 0.04, color(0xFFFFFF, f));
+            }
+        } else if (e.type == BLOOD) {
             double dry = 1 - 0.3 * t / e.life;
             double spread = 1 - Math.pow(1 - Math.min(1, t / 55), 3);
             for (int i = 0; i < 9; i++) {
@@ -207,6 +239,48 @@ final class Fx {
             double a = i * Math.PI / 5, b = a + Math.PI / 5;
             quad(color, c, c.add(side.multiply(Math.cos(a) * rad)).add(up.multiply(Math.sin(a) * rad)),
                     c.add(side.multiply(Math.cos(b) * rad)).add(up.multiply(Math.sin(b) * rad)), c);
+        }
+    }
+
+    private static void extras(float delta) {
+        var mc = MinecraftClient.getInstance();
+        int c = Config.color();
+        Vec3d feet = mc.player.getLerpedPos(delta);
+        if (Config.on("trails") && trail.size() > 1) {
+            Vec3d last = feet;
+            for (int i = 1; i < trail.size(); i++) {
+                Vec3d next = trail.get(i);
+                double f = 1 - (double) i / trail.size();
+                vertex(last.add(0, 0.05, 0), color(c, 0.55 * f));
+                vertex(next.add(0, 0.05, 0), color(c, 0.55 * f));
+                vertex(next.add(0, 1.0, 0), color(c, 0));
+                vertex(last.add(0, 1.0, 0), color(c, 0));
+                glowLine(last.add(0, 0.07, 0), next.add(0, 0.07, 0), 0.12, color(c, f));
+                last = next;
+            }
+        }
+        for (int i = 0; i < jumps.size(); i++) {
+            double t = ticks - jumpStart.get(i) + delta, f = Math.max(0, 1 - t / 18);
+            Vec3d at = jumps.get(i).add(0, 0.04, 0);
+            ring(at, 0.3 + t * 0.09, 0.35, color(c, 0.9 * f));
+            ring(at, 0.3 + t * 0.09, 0.07, color(0xFFFFFF, f));
+        }
+        // шляпа: видна только от третьего лица (F5)
+        if (Config.on("hat") && !mc.options.getPerspective().isFirstPerson()) {
+            double base = mc.player.getHeight() - 0.08;
+            Vec3d top = feet.add(0, base + 0.34, 0);
+            Vec3d[] rim = new Vec3d[48];
+            for (int i = 0; i < 48; i++) {
+                double a = i * Math.PI / 24;
+                rim[i] = feet.add(Math.cos(a) * 0.62, base, Math.sin(a) * 0.62);
+            }
+            for (int i = 0; i < 48; i++) {
+                vertex(top, color(0xFFFFFF, 0.75));
+                vertex(rim[i], color(c, 0.6));
+                vertex(rim[(i + 1) % 48], color(c, 0.6));
+                vertex(top, color(0xFFFFFF, 0.75));
+            }
+            path(rim, 0.06, color(c, 1));
         }
     }
 

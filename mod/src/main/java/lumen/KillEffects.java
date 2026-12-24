@@ -29,7 +29,14 @@ final class KillEffects {
     }
 
     static void attacked(Entity e) {
-        if (e instanceof LivingEntity living && living.isAlive()) { hit.put(living, 100); Fx.target(living); }
+        if (e instanceof LivingEntity living && living.isAlive()) {
+            hit.put(living, 100);
+            Fx.target(living);
+            if (Config.on("hits")) {
+                Vec3d at = new Vec3d(living.getX(), living.getY() + living.getHeight() * 0.6, living.getZ());
+                Fx.add(Fx.HIT, at, living.getY());
+            }
+        }
     }
 
     static void tick(MinecraftClient mc) {
