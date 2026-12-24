@@ -40,7 +40,18 @@ public class LumenHud implements ClientModInitializer {
 
     private void render(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.options.hudHidden || !Config.on("hud")) return;
+        if (mc.player == null || mc.options.hudHidden) return;
+
+        if (Config.on("gui")) {
+            // картинка в левом нижнем углу
+            int n = Config.num("guiPic", 1, 1, 10);
+            if (n <= 2) {
+                int h = 96, w = n == 1 ? h * 216 / 384 : h;
+                ctx.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of("lumen", "gui/" + n + ".png"),
+                        2, ctx.getScaledWindowHeight() - h - 2, 0, 0, w, h, w, h);
+            }
+        }
+        if (!Config.on("hud")) return;
 
         var entry = mc.getNetworkHandler() == null ? null
                 : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());

@@ -30,6 +30,11 @@ final class Config {
         catch (NumberFormatException e) { return color(); }
     }
     static void setEspColor(int c) { P.setProperty("espColor", String.valueOf(c & 0xFFFFFF)); save(); }
+    static int num(String key, int def, int min, int max) {
+        try { return Math.max(min, Math.min(max, Integer.parseInt(P.getProperty(key, String.valueOf(def))))); }
+        catch (NumberFormatException e) { return def; }
+    }
+    static void set(String key, int value) { P.setProperty(key, String.valueOf(value)); save(); }
     static int color() {
         try { return 0xFF000000 | Integer.parseInt(P.getProperty("color", "10185983")); }
         catch (NumberFormatException e) { return 0xFF9B6CFF; }

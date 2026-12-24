@@ -214,11 +214,12 @@ final class Fx {
         Vec3d mid = feet.add(0, target.getHeight() * 0.55, 0);
         double w = target.getWidth();
         int c = Config.espColor(), mode = Config.espMode();
+        double k0 = Config.num("espSize", 100, 40, 200) / 100.0;
         if (mode == 0) {
             Vec3d view = cam.subtract(mid).normalize();
             Vec3d side = view.crossProduct(new Vec3d(0, 1, 0)).normalize(), up = side.crossProduct(view);
             Vec3d center = mid.add(view.multiply(w * 0.85));
-            double half = Math.max(0.34, w * 0.6) * (1 + 0.07 * Math.sin(t * 0.2)), corner = half * 0.42;
+            double half = Math.max(0.34, w * 0.6) * k0 * (1 + 0.07 * Math.sin(t * 0.2)), corner = half * 0.42;
             double turn = Math.PI / 4 + t * 0.05;
             // квадрат со скруглёнными углами: четыре дуги
             Vec3d[] p = new Vec3d[64];
@@ -231,24 +232,24 @@ final class Fx {
                         .add(up.multiply(x * Math.sin(turn) + y * Math.cos(turn)));
             }
             glow(center, half * 1.5, color(c, 0.22));
-            path(p, 0.34, color(c, 0.6));
-            path(p, 0.11, color(c, 1));
-            path(p, 0.035, color(0xFFFFFF, 1));
+            path(p, 0.34 * k0, color(c, 0.6));
+            path(p, 0.11 * k0, color(c, 1));
+            path(p, 0.035 * k0, color(0xFFFFFF, 1));
         } else if (mode == 1) {
             for (int g = 0; g < 3; g++) {
                 for (int k = 70; k >= 0; k--) {
                     double a = t * 0.2 - k * 0.028 + g * 2.094, f = 1 - k / 72.0;
                     double y = Math.sin(t * 0.09 - k * 0.012 + g * 2.1) * target.getHeight() * 0.36;
-                    Vec3d p = mid.add(Math.cos(a) * (w + 0.18), y, Math.sin(a) * (w + 0.18));
-                    glow(p, 0.04 + 0.17 * f, color(c, 0.6 * f * f));
+                    Vec3d p = mid.add(Math.cos(a) * (w + 0.18) * k0, y, Math.sin(a) * (w + 0.18) * k0);
+                    glow(p, (0.04 + 0.17 * f) * k0, color(c, 0.6 * f * f));
                     if (k == 0) {
-                        glow(p, 0.34, color(c, 0.9));
-                        glow(p, 0.11, color(0xFFFFFF, 1));
+                        glow(p, 0.34 * k0, color(c, 0.9));
+                        glow(p, 0.11 * k0, color(0xFFFFFF, 1));
                     }
                 }
             }
         } else {
-            double phase = t * 0.11, y = (Math.sin(phase) + 1) / 2 * target.getHeight(), rad = w + 0.22;
+            double phase = t * 0.11, y = (Math.sin(phase) + 1) / 2 * target.getHeight(), rad = (w + 0.22) * k0;
             double tail = -Math.cos(phase) * 0.45;
             Vec3d[] p = new Vec3d[96];
             for (int i = 0; i < 96; i++) {
@@ -263,8 +264,8 @@ final class Fx {
                 vertex(b.add(0, tail, 0), color(c, 0));
                 vertex(a.add(0, tail, 0), color(c, 0));
             }
-            path(p, 0.2, color(c, 0.8));
-            path(p, 0.05, color(0xFFFFFF, 1));
+            path(p, 0.2 * k0, color(c, 0.8));
+            path(p, 0.05 * k0, color(0xFFFFFF, 1));
         }
     }
 

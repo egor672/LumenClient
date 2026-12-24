@@ -7,7 +7,7 @@ import net.minecraft.text.Text;
 class Menu extends Screen {
     private static final String[] COLUMNS = {"Визуал", "Мир", "Настройки"};
     private static final String[][][] ITEMS = {
-        {{"Kill Effect", "kill"}, {"Target ESP", "esp"}, {"HUD", "hud"}},
+        {{"Kill Effect", "kill"}, {"Target ESP", "esp"}, {"HUD", "hud"}, {"Gui", "gui"}},
         {{"Листья вокруг", "leaves"}},
         {{"Звуки", "sounds"}}
     };
@@ -15,7 +15,7 @@ class Menu extends Screen {
             {"Эффекты", "potions"}, {"Броня", "armor"}};
     private static final String[][] TARGETS = {{"Мобы", "mobs"}, {"Игроки", "players"}, {"Животные", "animals"}};
     private static final int[] SWATCHES = {0xFF9B6CFF, 0xFFE5484D, 0xFFF7931E, 0xFFF5D90A,
-            0xFF30C85E, 0xFF35C3F3, 0xFF3B6CFF, 0xFFEC5FC4};
+            0xFF30C85E, 0xFF35C3F3, 0xFF3B6CFF, 0xFFEC5FC4, 0xFFFFFFFF};
     private int popup;
     private boolean custom;
 
@@ -43,7 +43,7 @@ class Menu extends Screen {
     public void render(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         int accent = Config.color();
-        ctx.drawCenteredTextWithShadow(textRenderer, ui("L U M E N  v9"), width / 2, 12, accent);
+        ctx.drawCenteredTextWithShadow(textRenderer, ui("L U M E N  v10"), width / 2, 12, accent);
         for (int c = 0; c < COLUMNS.length; c++) {
             int x = left(c);
             round(ctx, x - 2, 28, 95, 24 + ITEMS[c].length * 19, 0xE0121219);
@@ -53,8 +53,8 @@ class Menu extends Screen {
         }
         if (popup != 0) {
             int x = popupX();
-            round(ctx, x - 6, 132, 205, 100, 0xF0121219);
-            ctx.drawCenteredTextWithShadow(textRenderer, ui(popup == 1 ? "Kill Effect" : popup == 2 ? "Target ESP" : "HUD"), width / 2, 138, accent);
+            round(ctx, x - 6, 132, 205, popup == 2 ? 122 : 100, 0xF0121219);
+            ctx.drawCenteredTextWithShadow(textRenderer, ui(popup == 1 ? "Kill Effect" : popup == 2 ? "Target ESP" : popup == 3 ? "HUD" : "Gui: картинка"), width / 2, 138, accent);
             if (popup == 3) for (int i = 0; i < HUD.length; i++)
                 button(ctx, x + 51, 152 + i * 19, HUD[i][0], Config.on(HUD[i][1]), mx, my);
             if (popup == 2) for (int i = 0; i < Fx.ESP.length; i++)
@@ -65,7 +65,25 @@ class Menu extends Screen {
             if (popup == 2) for (int i = 0; i < esp.length; i++)
                 button(ctx, x + 102, 152 + i * 19, esp[i][0], Config.on(esp[i][1]), mx, my);
             if (popup == 2) for (int i = 0; i < SWATCHES.length; i++)
-                round(ctx, x + 45 + i * 14, 214, 12, 12, SWATCHES[i]);
+                round(ctx, x + 34 + i * 14, 213, 12, 12, SWATCHES[i]);
+            if (popup == 4) {
+            for (int i = 0; i < 10; i++)
+                if (inside(mx, my, popupX() + i % 5 * 39, 156 + i / 5 * 24, 35, 19)) { Config.set("guiPic", i + 1); return true; }
+        }
+        if (popup == 2) {
+            int size = Config.num("espSize", 100, 40, 200);
+            if (inside(mx, my, popupX(), 231, 91, 17)) { Config.set("espSize", Math.max(40, size - 20)); return true; }
+            if (inside(mx, my, popupX() + 102, 231, 91, 17)) { Config.set("espSize", Math.min(200, size + 20)); return true; }
+                button(ctx, x, 231, "- меньше", false, mx, my);
+                ctx.drawCenteredTextWithShadow(textRenderer, ui(Config.num("espSize", 100, 40, 200) + "%"), width / 2, 236, 0xFFFFFFFF);
+                button(ctx, x + 102, 231, "+ больше", false, mx, my);
+            }
+            if (popup == 4) for (int i = 0; i < 10; i++) {
+                int bx = x + i % 5 * 39, by = 156 + i / 5 * 24;
+                round(ctx, bx, by, 35, 19, Config.num("guiPic", 1, 1, 10) == i + 1 ? accent : 0xFF1D1D29);
+                ctx.drawCenteredTextWithShadow(textRenderer, ui(String.valueOf(i + 1)), bx + 17, by + 6,
+                        i < 2 ? 0xFFFFFFFF : 0xFF66667A);
+            }
             if (popup == 1) for (int i = 0; i < TARGETS.length; i++)
                 button(ctx, x + 102, 152 + i * 19, TARGETS[i][0], Config.on(TARGETS[i][1]), mx, my);
         }
@@ -116,7 +134,7 @@ class Menu extends Screen {
         }
         if (popup == 2) {
             for (int i = 0; i < SWATCHES.length; i++)
-                if (inside(mx, my, popupX() + 45 + i * 14, 214, 12, 12)) { Config.setEspColor(SWATCHES[i]); return true; }
+                if (inside(mx, my, popupX() + 34 + i * 14, 213, 12, 12)) { Config.setEspColor(SWATCHES[i]); return true; }
             for (int i = 0; i < Fx.ESP.length; i++)
                 if (inside(mx, my, popupX(), 152 + i * 19, 91, 17)) { Config.setEspMode(i); return true; }
             String[] kinds = {"espMobs", "espPlayers", "espBots"};
