@@ -32,6 +32,12 @@ public class LumenHud implements ClientModInitializer {
         });
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(KillEffects::render);
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(Fx::render);
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
+            var box = stack.get(net.minecraft.component.DataComponentTypes.CONTAINER);
+            if (box == null || !Config.on("shulker")) return;
+            for (var item : box.iterateNonEmpty())
+                lines.add(net.minecraft.text.Text.literal(item.getCount() + "x ").append(item.getName()));
+        });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new Menu());
             KillEffects.tick(mc);
@@ -55,6 +61,12 @@ public class LumenHud implements ClientModInitializer {
         if (Fx.flight >= 0) {
             ctx.drawCenteredTextWithShadow(mc.textRenderer, String.format("%.1f с", Fx.flight),
                     ctx.getScaledWindowWidth() / 2, ctx.getScaledWindowHeight() / 2 + 12, 0xFFFFFFFF);
+        }
+        if (Config.on("sat") && !mc.player.getAbilities().creativeMode) {
+            int x = ctx.getScaledWindowWidth() / 2 + 10, y = ctx.getScaledWindowHeight() - 42;
+            float level = mc.player.getHungerManager().getSaturationLevel();
+            ctx.fill(x, y, x + 81, y + 2, 0x80000000);
+            ctx.fill(x + 81 - (int) (81 * level / 20), y, x + 81, y + 2, 0xFFFFD83D);
         }
         if (!Config.on("hud")) return;
 

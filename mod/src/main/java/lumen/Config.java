@@ -14,7 +14,8 @@ final class Config {
         if (!Files.exists(FILE)) return;
         try (Reader r = Files.newBufferedReader(FILE)) { P.load(r); } catch (IOException ignored) {}
     }
-    static boolean on(String key) { return Boolean.parseBoolean(P.getProperty(key, "true")); }
+    private static final java.util.Set<String> OFF = java.util.Set.of("block", "world", "atmo", "cosm");
+    static boolean on(String key) { return Boolean.parseBoolean(P.getProperty(key, String.valueOf(!OFF.contains(key)))); }
     static void toggle(String key) { P.setProperty(key, String.valueOf(!on(key))); save(); }
     static int mode() {
         try { return Math.floorMod(Integer.parseInt(P.getProperty("mode", "1")), MODES.length); }

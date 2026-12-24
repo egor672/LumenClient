@@ -9,6 +9,10 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.particle.ParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.hit.HitResult;
@@ -16,7 +20,9 @@ import net.minecraft.world.RaycastContext;
 import org.joml.Matrix4f;
 
 final class Fx {
-    static final int BLOOD = 0, LIGHTNING = 1, SOULS = 2, SCORCH = 3, HIT = 4;
+    static final int BLOOD = 0, LIGHTNING = 1, SOULS = 2, SCORCH = 3, HIT = 4, TOTEM = 5;
+    private static boolean hadTotem;
+    private static final Random rnd = new Random();
     private static final LinkedList<Vec3d> trail = new LinkedList<>();
     private static final List<Vec3d> jumps = new ArrayList<>();
     private static final List<Integer> jumpStart = new ArrayList<>();
@@ -69,6 +75,22 @@ final class Fx {
                 jumpStart.add(ticks);
             }
             wasOnGround = player.isOnGround();
+            boolean totem = player.getMainHandStack().isOf(Items.TOTEM_OF_UNDYING) || player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING);
+            if (hadTotem && !totem && player.hasStatusEffect(StatusEffects.REGENERATION) && Config.on("totem"))
+                add(TOTEM, feet.add(0, 1, 0), feet.y);
+            hadTotem = totem;
+            var world = MinecraftClient.getInstance().world;
+            if (Config.on("world")) {
+                long[] times = {6000, 12500, 18000, 23200};
+                world.getLevelProperties().setTimeOfDay(times[Config.num("worldTime", 1, 0, 3)]);
+            }
+            if (Config.on("atmo")) {
+                ParticleEffect[] kinds = {ParticleTypes.SNOWFLAKE, ParticleTypes.FIREFLY, ParticleTypes.END_ROD, ParticleTypes.WHITE_ASH};
+                ParticleEffect kind = kinds[Config.num("atmoType", 0, 0, 3)];
+                for (int i = 0; i < Config.num("atmoCount", 3, 1, 10); i++)
+                    world.addParticleClient(kind, feet.x + rnd.nextDouble() * 20 - 10, feet.y + rnd.nextDouble() * 6,
+                            feet.z + rnd.nextDouble() * 20 - 10, 0, -0.01, 0);
+            }
         }
         while (!jumpStart.isEmpty() && ticks - jumpStart.get(0) > Config.num("jumpTime", 18, 8, 60)) {
             jumpStart.remove(0);
@@ -94,7 +116,15 @@ final class Fx {
         Random r = new Random(e.seed);
         double fade = Math.min(1, (e.life - t) / 15);
         Vec3d floor = new Vec3d(e.pos.x, e.ground + 0.02, e.pos.z);
-        if (e.type == HIT) {
+        if (e.type == TOTEM) {
+            int c = Config.colorOf("totemColor");
+            double f = 1 - t / e.life;
+            ring(floor.add(0, 0.1, 0), t * 0.12, 0.5, color(c, f));
+            for (int i = 0; i < 60; i++) {
+                double a = i * 0.7 + t * 0.12, rad = 0.4 + r.nextDouble() * 1.2;
+                glow(floor.add(Math.cos(a) * rad, (r.nextDouble() + t * 0.04) % 2.6, Math.sin(a) * rad), 0.12, color(i % 2 == 0 ? c : 0xFFFFFF, f));
+            }
+        } else if (e.type == HIT) {
             int count = Config.num("hitCount", 12, 4, 48), shape = Config.num("hitShape", 0, 0, 3);
             int c = Config.colorOf("hitColor");
             double size = 0.13 * Config.scale("hitSize"), f = 1 - t / e.life;
@@ -246,6 +276,47 @@ final class Fx {
         }
     }
 
+    private static void block(BlockHitResult hit) {
+        var mc = MinecraftClient.getInstance();
+        var pos = hit.getBlockPos();
+        var shape = mc.world.getBlockState(pos).getOutlineShape(mc.world, pos);
+        if (shape.isEmpty()) return;
+        var box = shape.getBoundingBox().offset(pos).expand(0.004);
+        int c = Config.colorOf("blockColor");
+        Vec3d[] v = new Vec3d[8];
+        for (int i = 0; i < 8; i++) v[i] = new Vec3d((i & 1) == 0 ? box.minX : box.maxX,
+                (i & 2) == 0 ? box.minY : box.maxY, (i & 4) == 0 ? box.minZ : box.maxZ);
+        int[][] faces = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};
+        double fill = Config.num("blockFill", 20, 0, 80) / 100.0, width = 0.012 * Config.num("blockWidth", 3, 1, 10);
+        for (int[] f : faces) {
+            quad(color(c, fill), v[f[0]], v[f[1]], v[f[2]], v[f[3]]);
+            for (int i = 0; i < 4; i++) glowLine(v[f[i]], v[f[(i + 1) % 4]], width, color(c, 1));
+        }
+    }
+
+    private static void cosmetics(Vec3d unused, Vec3d feet, float delta) {
+        var player = MinecraftClient.getInstance().player;
+        int c = Config.colorOf("cosmColor");
+        double size = Config.scale("cosmSize");
+        if (Config.num("cosmType", 0, 0, 1) == 1) {
+            ring(feet.add(0, player.getHeight() + 0.45, 0), 0.32 * size, 0.14, color(c, 0.9));
+            ring(feet.add(0, player.getHeight() + 0.45, 0), 0.32 * size, 0.04, color(0xFFFFFF, 1));
+            return;
+        }
+        double yaw = Math.toRadians(player.getYaw(delta)), flap = 0.35 + 0.25 * Math.sin((ticks + delta) * 0.18);
+        Vec3d back = new Vec3d(Math.sin(yaw), 0, -Math.cos(yaw)), right = new Vec3d(-Math.cos(yaw), 0, -Math.sin(yaw));
+        Vec3d root = feet.add(0, 1.3, 0).add(back.multiply(0.2));
+        for (int s = -1; s <= 1; s += 2) {
+            Vec3d out = right.multiply(s * Math.cos(flap)).add(back.multiply(Math.sin(flap)));
+            Vec3d tip = root.add(out.multiply(1.1 * size)).add(0, 0.55 * size, 0);
+            Vec3d low = root.add(out.multiply(0.75 * size)).add(0, -0.5 * size, 0);
+            quad(color(c, 0.45), root, tip, low, root.add(0, -0.25, 0));
+            glowLine(root, tip, 0.12, color(c, 1));
+            glowLine(tip, low, 0.09, color(c, 1));
+            glowLine(low, root.add(0, -0.25, 0), 0.07, color(c, 1));
+        }
+    }
+
     private static void particle(Vec3d p, int shape, double size, int c, double f) {
         Vec3d x = side(p), y = new Vec3d(0, 1, 0);
         glow(p, shape == 3 ? size * 1.3 : size, color(c, (shape == 3 ? 1 : 0.5) * f));
@@ -347,6 +418,9 @@ final class Fx {
             ring(at, rad, 0.35, color(Config.colorOf("jumpColor"), 0.9 * f));
             ring(at, rad, 0.07, color(0xFFFFFF, f));
         }
+        if (Config.on("block") && mc.crosshairTarget instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK)
+            block(hit);
+        if (Config.on("cosm") && !mc.options.getPerspective().isFirstPerson()) cosmetics(feet, mc.player.getLerpedPos(delta), delta);
         // шляпа: видна только от третьего лица (F5)
         if (Config.on("hat") && !mc.options.getPerspective().isFirstPerson()) {
             double base = mc.player.getHeight() - 0.08, wide = 0.62 * Config.scale("hatSize");

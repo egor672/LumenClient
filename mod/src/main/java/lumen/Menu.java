@@ -5,13 +5,33 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 class Menu extends Screen {
-    private static final String[] COLUMNS = {"Визуал", "Эффекты", "Мир", "Настройки"};
+    private static final String[] COLUMNS = {"Combat", "Visual", "Player", "Render", "Movement"};
     private static final String[][][] ITEMS = {
-        {{"Kill Effect", "kill"}, {"Target ESP", "esp"}, {"HUD", "hud"}, {"Gui", "gui"}},
-        {{"China Hat", "hat"}, {"Trails", "trails"}, {"Jump Circles", "jumps"}, {"Hit Particles", "hits"}},
-        {{"Листья вокруг", "leaves"}, {"Траектория", "traj"}},
-        {{"Звуки", "sounds"}}
+        {{"Kill Effect", "kill"}, {"Target ESP", "esp"}, {"Hit Particles", "hits"}, {"Totem Effect", "totem"}},
+        {{"China Hat", "hat"}, {"Cosmetics", "cosm"}, {"Block Overlay", "block"}},
+        {{"Shulker Viewer", "shulker"}, {"Saturation", "sat"}, {"Trajectory", "traj"}},
+        {{"HUD", "hud"}, {"Gui", "gui"}, {"Custom World", "world"}, {"Atmosphere", "atmo"}, {"Leaves", "leaves"}, {"Sounds", "sounds"}},
+        {{"Trails", "trails"}, {"Jump Circles", "jumps"}}
     };
+    private static final java.util.Map<String, String> HELP = java.util.Map.ofEntries(
+            java.util.Map.entry("kill", "Эффект после убийства: кровь, шахед, молния, душа"),
+            java.util.Map.entry("esp", "Значок на том, кого ты бьёшь"),
+            java.util.Map.entry("hits", "Частицы при ударе"),
+            java.util.Map.entry("totem", "Эффект, когда срабатывает твой тотем"),
+            java.util.Map.entry("hat", "Китайская шляпа (видно от 3-го лица, F5)"),
+            java.util.Map.entry("cosm", "Крылья или нимб (F5)"),
+            java.util.Map.entry("block", "Подсветка блока, на который смотришь"),
+            java.util.Map.entry("shulker", "Показывает все вещи в шалкере при наведении"),
+            java.util.Map.entry("sat", "Полоска насыщения над едой"),
+            java.util.Map.entry("traj", "Куда прилетит бросок (только одиночный мир)"),
+            java.util.Map.entry("hud", "FPS, координаты, эффекты, броня"),
+            java.util.Map.entry("gui", "Картинка в левом нижнем углу"),
+            java.util.Map.entry("world", "Своё время суток (видишь только ты)"),
+            java.util.Map.entry("atmo", "Снег, светлячки и другие частицы вокруг"),
+            java.util.Map.entry("leaves", "Лепестки вокруг тебя"),
+            java.util.Map.entry("sounds", "Звуки эффектов"),
+            java.util.Map.entry("trails", "Светящийся след за тобой"),
+            java.util.Map.entry("jumps", "Круг на земле при прыжке"));
 
     /** Строка настроек: T переключатель, C выбор из списка, S число с -/+, K цвет. */
     private record Row(char type, String label, String key, int def, int min, int max, int step, String[] options) {}
@@ -35,6 +55,12 @@ class Menu extends Screen {
             case "hits" -> new Row[]{c("Вид", "hitShape", 0, "Звёзды", "Снежинки", "Сердца", "Точки"),
                     n("Размер", "hitSize", 100, 40, 300, 20), n("Кол-во", "hitCount", 12, 4, 48, 4), k("hitColor")};
             case "traj" -> new Row[]{n("Толщина", "trajWidth", 3, 1, 10, 1), k("trajColor")};
+            case "totem" -> new Row[]{k("totemColor")};
+            case "cosm" -> new Row[]{c("Вид", "cosmType", 0, "Крылья", "Нимб"), n("Размер", "cosmSize", 100, 50, 200, 10), k("cosmColor")};
+            case "block" -> new Row[]{n("Толщина", "blockWidth", 3, 1, 10, 1), n("Заливка", "blockFill", 20, 0, 80, 10), k("blockColor")};
+            case "shulker", "sat" -> new Row[0];
+            case "world" -> new Row[]{c("Время", "worldTime", 1, "День", "Закат", "Ночь", "Рассвет")};
+            case "atmo" -> new Row[]{c("Вид", "atmoType", 0, "Снег", "Светлячки", "Искры", "Пепел"), n("Кол-во", "atmoCount", 3, 1, 10, 1)};
             case "leaves" -> new Row[]{n("Кол-во", "leafCount", 2, 1, 10, 1)};
             default -> new Row[]{n("Громкость", "volume", 100, 20, 200, 20)};
         };
@@ -62,14 +88,18 @@ class Menu extends Screen {
         return Text.literal(s).styled(st -> st.withFont(net.minecraft.util.Identifier.of("lumen", "ui")));
     }
 
-    private int left(int column) { return width / 2 - 188 + column * 95; }
+    private int left(int column) { return width / 2 - 236 + column * 95; }
     private int popupX() { return width / 2 - 100; }
 
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         int accent = Config.color();
-        ctx.drawCenteredTextWithShadow(textRenderer, ui("L U M E N  v14"), width / 2, 12, accent);
+        String tip = "L U M E N  v15";
+        for (int c = 0; c < COLUMNS.length; c++)
+            for (int i = 0; i < ITEMS[c].length; i++)
+                if (popup == null && inside(mx, my, left(c), 48 + i * 19, 91, 17)) tip = HELP.get(ITEMS[c][i][1]);
+        ctx.drawCenteredTextWithShadow(textRenderer, ui(tip), width / 2, 18, accent);
         for (int c = 0; c < COLUMNS.length; c++) {
             int x = left(c);
             round(ctx, x - 2, 28, 95, 24 + ITEMS[c].length * 19, 0xE0121219);
