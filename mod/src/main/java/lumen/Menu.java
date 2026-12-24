@@ -9,15 +9,40 @@ class Menu extends Screen {
     private static final String[][][] ITEMS = {
         {{"Kill Effect", "kill"}, {"Target ESP", "esp"}, {"HUD", "hud"}, {"Gui", "gui"}},
         {{"China Hat", "hat"}, {"Trails", "trails"}, {"Jump Circles", "jumps"}, {"Hit Particles", "hits"}},
-        {{"Листья вокруг", "leaves"}},
+        {{"Листья вокруг", "leaves"}, {"Траектория", "traj"}},
         {{"Звуки", "sounds"}}
     };
-    private static final String[][] HUD = {{"Панель FPS", "panel"}, {"Координаты", "xyz"},
-            {"Эффекты", "potions"}, {"Броня", "armor"}};
-    private static final String[][] TARGETS = {{"Мобы", "mobs"}, {"Игроки", "players"}, {"Животные", "animals"}};
+
+    /** Строка настроек: T переключатель, C выбор из списка, S число с -/+, K цвет. */
+    private record Row(char type, String label, String key, int def, int min, int max, int step, String[] options) {}
+    private static Row t(String label, String key) { return new Row('T', label, key, 0, 0, 0, 0, null); }
+    private static Row c(String label, String key, int def, String... o) { return new Row('C', label, key, def, 0, o.length - 1, 1, o); }
+    private static Row n(String label, String key, int def, int min, int max, int step) { return new Row('S', label, key, def, min, max, step, null); }
+    private static Row k(String key) { return new Row('K', "", key, 0, 0, 0, 0, null); }
+
+    private static Row[] rows(String feature) {
+        return switch (feature) {
+            case "kill" -> new Row[]{c("Режим", "mode", 1, Config.MODES), t("Мобы", "mobs"), t("Игроки", "players"),
+                    t("Животные", "animals"), n("Размер молнии", "killSize", 100, 40, 200, 20), k("killColor")};
+            case "esp" -> new Row[]{c("Вид", "espMode", 0, Fx.ESP), t("Мобы", "espMobs"), t("Игроки", "espPlayers"),
+                    t("Боты", "espBots"), n("Размер", "espSize", 100, 40, 200, 20), k("espColor")};
+            case "hud" -> new Row[]{t("Панель FPS", "panel"), t("Координаты", "xyz"), t("Эффекты", "potions"), t("Броня", "armor")};
+            case "gui" -> new Row[]{c("Картинка", "guiPic", 1, "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"),
+                    n("Размер", "guiSize", 100, 40, 200, 20)};
+            case "hat" -> new Row[]{n("Размер", "hatSize", 100, 50, 200, 10), n("Высота", "hatTall", 100, 30, 300, 20), k("hatColor")};
+            case "trails" -> new Row[]{n("Длина", "trailLen", 20, 5, 60, 5), n("Высота", "trailTall", 100, 20, 180, 20), k("trailColor")};
+            case "jumps" -> new Row[]{n("Размер", "jumpSize", 100, 40, 300, 20), n("Время", "jumpTime", 18, 8, 60, 4), k("jumpColor")};
+            case "hits" -> new Row[]{c("Вид", "hitShape", 0, "Звёзды", "Снежинки", "Сердца", "Точки"),
+                    n("Размер", "hitSize", 100, 40, 300, 20), n("Кол-во", "hitCount", 12, 4, 48, 4), k("hitColor")};
+            case "traj" -> new Row[]{n("Толщина", "trajWidth", 3, 1, 10, 1), k("trajColor")};
+            case "leaves" -> new Row[]{n("Кол-во", "leafCount", 2, 1, 10, 1)};
+            default -> new Row[]{n("Громкость", "volume", 100, 20, 200, 20)};
+        };
+    }
     private static final int[] SWATCHES = {0xFF9B6CFF, 0xFFE5484D, 0xFFF7931E, 0xFFF5D90A,
             0xFF30C85E, 0xFF35C3F3, 0xFF3B6CFF, 0xFFEC5FC4, 0xFFFFFFFF};
-    private int popup;
+    private String popup;
+    private String popupTitle;
     private boolean custom;
 
     Menu() { super(Text.literal("Lumen")); }
@@ -44,7 +69,7 @@ class Menu extends Screen {
     public void render(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         int accent = Config.color();
-        ctx.drawCenteredTextWithShadow(textRenderer, ui("L U M E N  v12"), width / 2, 12, accent);
+        ctx.drawCenteredTextWithShadow(textRenderer, ui("L U M E N  v14"), width / 2, 12, accent);
         for (int c = 0; c < COLUMNS.length; c++) {
             int x = left(c);
             round(ctx, x - 2, 28, 95, 24 + ITEMS[c].length * 19, 0xE0121219);
@@ -52,34 +77,31 @@ class Menu extends Screen {
             for (int i = 0; i < ITEMS[c].length; i++)
                 button(ctx, x, 48 + i * 19, ITEMS[c][i][0], Config.on(ITEMS[c][i][1]), mx, my);
         }
-        if (popup != 0) {
+        if (popup != null) {
+            Row[] rows = rows(popup);
             int x = popupX();
-            round(ctx, x - 6, 132, 205, popup == 2 ? 122 : 100, 0xF0121219);
-            ctx.drawCenteredTextWithShadow(textRenderer, ui(popup == 1 ? "Kill Effect" : popup == 2 ? "Target ESP" : popup == 3 ? "HUD" : "Gui: картинка"), width / 2, 138, accent);
-            if (popup == 3) for (int i = 0; i < HUD.length; i++)
-                button(ctx, x + 51, 152 + i * 19, HUD[i][0], Config.on(HUD[i][1]), mx, my);
-            if (popup == 2) for (int i = 0; i < Fx.ESP.length; i++)
-                button(ctx, x, 152 + i * 19, Fx.ESP[i], Config.espMode() == i, mx, my);
-            if (popup == 1) for (int i = 0; i < Config.MODES.length; i++)
-                button(ctx, x, 152 + i * 19, Config.MODES[i], Config.mode() == i, mx, my);
-            String[][] esp = {{"Мобы", "espMobs"}, {"Игроки", "espPlayers"}, {"Боты", "espBots"}};
-            if (popup == 2) for (int i = 0; i < esp.length; i++)
-                button(ctx, x + 102, 152 + i * 19, esp[i][0], Config.on(esp[i][1]), mx, my);
-            if (popup == 2) for (int i = 0; i < SWATCHES.length; i++)
-                round(ctx, x + 34 + i * 14, 213, 12, 12, SWATCHES[i]);
-            if (popup == 2) {
-                button(ctx, x, 231, "- меньше", false, mx, my);
-                ctx.drawCenteredTextWithShadow(textRenderer, ui(Config.num("espSize", 100, 40, 200) + "%"), width / 2, 236, 0xFFFFFFFF);
-                button(ctx, x + 102, 231, "+ больше", false, mx, my);
+            round(ctx, x - 6, 132, 205, 26 + rows.length * 19, 0xF4121219);
+            ctx.drawCenteredTextWithShadow(textRenderer, ui(popupTitle), width / 2, 138, accent);
+            for (int i = 0; i < rows.length; i++) {
+                Row r = rows[i];
+                int y = 152 + i * 19;
+                if (r.type() == 'T') {
+                    wide(ctx, x, y, 193, r.label(), Config.on(r.key()), mx, my);
+                } else if (r.type() == 'C') {
+                    int v = Config.num(r.key(), r.def(), 0 + base(r), r.max() + base(r)) - base(r);
+                    wide(ctx, x, y, 193, r.label() + ":  < " + r.options()[v] + " >", false, mx, my);
+                } else if (r.type() == 'S') {
+                    wide(ctx, x, y, 30, "-", false, mx, my);
+                    ctx.drawCenteredTextWithShadow(textRenderer,
+                            ui(r.label() + ": " + Config.num(r.key(), r.def(), r.min(), r.max())), width / 2, y + 5, 0xFFFFFFFF);
+                    wide(ctx, x + 163, y, 30, "+", false, mx, my);
+                } else {
+                    // первый кружок "A" = цвет клиента
+                    round(ctx, x + 26, y + 2, 13, 13, Config.color());
+                    ctx.drawTextWithShadow(textRenderer, "A", x + 30, y + 5, 0xFF000000);
+                    for (int w = 0; w < SWATCHES.length; w++) round(ctx, x + 41 + w * 15, y + 2, 13, 13, SWATCHES[w]);
+                }
             }
-            if (popup == 4) for (int i = 0; i < 10; i++) {
-                int bx = x + i % 5 * 39, by = 156 + i / 5 * 24;
-                round(ctx, bx, by, 35, 19, Config.num("guiPic", 1, 1, 10) == i + 1 ? accent : 0xFF1D1D29);
-                ctx.drawCenteredTextWithShadow(textRenderer, ui(String.valueOf(i + 1)), bx + 17, by + 6,
-                        i < 2 ? 0xFFFFFFFF : 0xFF66667A);
-            }
-            if (popup == 1) for (int i = 0; i < TARGETS.length; i++)
-                button(ctx, x + 102, 152 + i * 19, TARGETS[i][0], Config.on(TARGETS[i][1]), mx, my);
         }
         for (int i = 0; i <= SWATCHES.length; i++)
             round(ctx, 8 + i * 13, 8, 11, 11, i < SWATCHES.length ? SWATCHES[i] : 0xFF33334A);
@@ -98,10 +120,17 @@ class Menu extends Screen {
                 "ЛКМ: вкл/выкл   ПКМ: настройки   Слева вверху: цвет", width / 2, height - 14, 0xFFAAAAAA);
     }
 
+    /** Картинки нумеруются с 1, остальные списки с 0. */
+    private static int base(Row r) { return r.key().equals("guiPic") ? 1 : 0; }
+
+    private void wide(DrawContext ctx, int x, int y, int w, String text, boolean on, int mx, int my) {
+        boolean hover = inside(mx, my, x, y, w, 17);
+        round(ctx, x, y, w, 17, on ? Config.color() : hover ? 0xFF2F2F42 : 0xFF1D1D29);
+        ctx.drawCenteredTextWithShadow(textRenderer, ui(text), x + w / 2, y + 5, on ? 0xFFFFFFFF : 0xFFB0B0C4);
+    }
+
     private void button(DrawContext ctx, int x, int y, String text, boolean on, int mx, int my) {
-        boolean hover = inside(mx, my, x, y, 91, 17);
-        round(ctx, x, y, 91, 17, on ? Config.color() : hover ? 0xFF2F2F42 : 0xFF1D1D29);
-        ctx.drawCenteredTextWithShadow(textRenderer, ui(text), x + 45, y + 5, on ? 0xFFFFFFFF : 0xFF8A8A9E);
+        wide(ctx, x, y, 91, text, on, mx, my);
     }
 
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
@@ -122,40 +151,38 @@ class Menu extends Screen {
             else custom = !custom;
             return true;
         }
-        if (popup == 4) {
-            for (int i = 0; i < 10; i++)
-                if (inside(mx, my, popupX() + i % 5 * 39, 156 + i / 5 * 24, 35, 19)) { Config.set("guiPic", i + 1); return true; }
-        }
-        if (popup == 2) {
-            int size = Config.num("espSize", 100, 40, 200);
-            if (inside(mx, my, popupX(), 231, 91, 17)) { Config.set("espSize", Math.max(40, size - 20)); return true; }
-            if (inside(mx, my, popupX() + 102, 231, 91, 17)) { Config.set("espSize", Math.min(200, size + 20)); return true; }
-        }
-        if (popup == 3) {
-            for (int i = 0; i < HUD.length; i++)
-                if (inside(mx, my, popupX() + 51, 152 + i * 19, 91, 17)) { Config.toggle(HUD[i][1]); return true; }
-        }
-        if (popup == 2) {
-            for (int i = 0; i < SWATCHES.length; i++)
-                if (inside(mx, my, popupX() + 34 + i * 14, 213, 12, 12)) { Config.setEspColor(SWATCHES[i]); return true; }
-            for (int i = 0; i < Fx.ESP.length; i++)
-                if (inside(mx, my, popupX(), 152 + i * 19, 91, 17)) { Config.setEspMode(i); return true; }
-            String[] kinds = {"espMobs", "espPlayers", "espBots"};
-            for (int i = 0; i < kinds.length; i++)
-                if (inside(mx, my, popupX() + 102, 152 + i * 19, 91, 17)) { Config.toggle(kinds[i]); return true; }
-        }
-        if (popup == 1) {
+        if (popup != null) {
+            Row[] rows = rows(popup);
             int x = popupX();
-            for (int i = 0; i < Config.MODES.length; i++)
-                if (inside(mx, my, x, 152 + i * 19, 91, 17)) { Config.setMode(i); return true; }
-            for (int i = 0; i < TARGETS.length; i++)
-                if (inside(mx, my, x + 102, 152 + i * 19, 91, 17)) { Config.toggle(TARGETS[i][1]); return true; }
+            for (int i = 0; i < rows.length; i++) {
+                Row r = rows[i];
+                int y = 152 + i * 19;
+                if (!inside(mx, my, x, y, 193, 17)) continue;
+                if (r.type() == 'T') Config.toggle(r.key());
+                else if (r.type() == 'C') {
+                    int b = base(r), v = Config.num(r.key(), r.def(), b, r.max() + b) - b;
+                    Config.set(r.key(), Math.floorMod(v + (button == 1 ? -1 : 1), r.max() + 1) + b);
+                } else if (r.type() == 'S') {
+                    int v = Config.num(r.key(), r.def(), r.min(), r.max());
+                    if (mx < x + 30) Config.set(r.key(), Math.max(r.min(), v - r.step()));
+                    else if (mx >= x + 163) Config.set(r.key(), Math.min(r.max(), v + r.step()));
+                } else {
+                    if (inside(mx, my, x + 26, y, 13, 17)) Config.unset(r.key());
+                    for (int w = 0; w < SWATCHES.length; w++)
+                        if (inside(mx, my, x + 41 + w * 15, y, 13, 17)) Config.set(r.key(), SWATCHES[w] & 0xFFFFFF);
+                }
+                return true;
+            }
+            // клик по пустому месту окна не должен проходить насквозь
+            if (inside(mx, my, x - 6, 132, 205, 26 + rows.length * 19)) return true;
         }
         for (int c = 0; c < COLUMNS.length; c++) {
             for (int i = 0; i < ITEMS[c].length; i++) {
                 if (!inside(mx, my, left(c), 48 + i * 19, 91, 17)) continue;
-                if (c == 0 && button == 1) popup = popup == i + 1 ? 0 : i + 1;
-                else Config.toggle(ITEMS[c][i][1]);
+                if (button == 1) {
+                    popup = ITEMS[c][i][1].equals(popup) ? null : ITEMS[c][i][1];
+                    popupTitle = ITEMS[c][i][0];
+                } else Config.toggle(ITEMS[c][i][1]);
                 return true;
             }
         }

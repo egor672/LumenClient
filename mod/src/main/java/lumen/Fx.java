@@ -6,6 +6,9 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.CrossbowItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.hit.HitResult;
@@ -60,14 +63,14 @@ final class Fx {
             // след: запоминаем, где игрок был недавно
             if (Config.on("trails") && (trail.isEmpty() || trail.getFirst().squaredDistanceTo(feet) > 0.01)) trail.addFirst(feet);
             else if (!trail.isEmpty()) trail.removeLast();
-            while (trail.size() > 20) trail.removeLast();
+            while (trail.size() > Config.num("trailLen", 20, 5, 60)) trail.removeLast();
             if (Config.on("jumps") && wasOnGround && !player.isOnGround() && player.getVelocity().y > 0) {
                 jumps.add(feet);
                 jumpStart.add(ticks);
             }
             wasOnGround = player.isOnGround();
         }
-        while (!jumpStart.isEmpty() && ticks - jumpStart.get(0) > 18) {
+        while (!jumpStart.isEmpty() && ticks - jumpStart.get(0) > Config.num("jumpTime", 18, 8, 60)) {
             jumpStart.remove(0);
             jumps.remove(0);
         }
@@ -83,6 +86,7 @@ final class Fx {
         float delta = ctx.tickCounter().getTickProgress(false);
         for (Effect e : list) draw(e, e.age + delta);
         extras(delta);
+        trajectory(delta);
         if (target != null && Config.on("esp")) esp(target.getLerpedPos(delta), ticks + delta);
     }
 
@@ -91,14 +95,13 @@ final class Fx {
         double fade = Math.min(1, (e.life - t) / 15);
         Vec3d floor = new Vec3d(e.pos.x, e.ground + 0.02, e.pos.z);
         if (e.type == HIT) {
-            for (int i = 0; i < 12; i++) {
+            int count = Config.num("hitCount", 12, 4, 48), shape = Config.num("hitShape", 0, 0, 3);
+            int c = Config.colorOf("hitColor");
+            double size = 0.13 * Config.scale("hitSize"), f = 1 - t / e.life;
+            for (int i = 0; i < count; i++) {
                 double a = r.nextDouble() * 6.28, v = 0.04 + r.nextDouble() * 0.07;
                 Vec3d p = e.pos.add(Math.cos(a) * v * t, (r.nextDouble() - 0.3) * 0.1 * t, Math.sin(a) * v * t);
-                Vec3d x = side(p).multiply(0.13), y = new Vec3d(0, 0.13, 0);
-                double f = 1 - t / e.life;
-                glow(p, 0.13, color(Config.color(), 0.8 * f));
-                glowLine(p.subtract(x), p.add(x), 0.04, color(0xFFFFFF, f));
-                glowLine(p.subtract(y), p.add(y), 0.04, color(0xFFFFFF, f));
+                particle(p, shape, size, c, f);
             }
         } else if (e.type == BLOOD) {
             double dry = 1 - 0.3 * t / e.life;
@@ -129,7 +132,8 @@ final class Fx {
             }
         } else if (e.type == LIGHTNING) {
             double flash = (int) t % 5 == 4 ? 0.45 : 1, a1 = fade * flash;
-            int main = Config.color();
+            int main = Config.colorOf("killColor");
+            double big = Config.scale("killSize");
             for (int bolt = 0; bolt < 3; bolt++) {
                 Random shape = new Random(e.seed + bolt * 31L + (int) (t / 3));
                 double thick = bolt == 0 ? 1 : 0.4;
@@ -137,9 +141,9 @@ final class Fx {
                 for (int i = 1; i <= 16; i++) {
                     double k = 1 - i / 16.0, wide = i == 16 ? 0 : 1.1;
                     Vec3d next = floor.add(shape.nextGaussian() * wide * (0.3 + k), 24 * k, shape.nextGaussian() * wide * (0.3 + k));
-                    glowLine(last, next, 1.8 * thick, color(main, 0.55 * a1));
-                    glowLine(last, next, 0.55 * thick, color(main, a1));
-                    glowLine(last, next, 0.22 * thick, color(0xFFFFFF, a1));
+                    glowLine(last, next, 1.8 * thick * big, color(main, 0.55 * a1));
+                    glowLine(last, next, 0.55 * thick * big, color(main, a1));
+                    glowLine(last, next, 0.22 * thick * big, color(0xFFFFFF, a1));
                     if (bolt == 0 && i % 3 == 0) {
                         Vec3d branch = next.add(shape.nextGaussian() * 1.6, -1.5, shape.nextGaussian() * 1.6);
                         glowLine(next, branch, 0.5, color(main, a1));
@@ -148,10 +152,10 @@ final class Fx {
                     last = next;
                 }
             }
-            glow(floor.add(0, 0.8, 0), 3.5 * Math.max(0.2, 1 - t / 20), color(main, 0.85 * a1));
+            glow(floor.add(0, 0.8, 0), 3.5 * big * Math.max(0.2, 1 - t / 20), color(main, 0.85 * a1));
             glow(floor.add(0, 0.8, 0), 1.4 * Math.max(0.2, 1 - t / 20), color(0xFFFFFF, a1));
             glowFlat(floor.add(0, 0.02, 0), 3, color(main, 0.7 * fade));
-            ring(floor.add(0, 0.08, 0), t * 0.28, 0.5, color(main, fade));
+            ring(floor.add(0, 0.08, 0), t * 0.28 * big, 0.5, color(main, fade));
             for (int i = 0; i < 30; i++) {
                 double a = r.nextDouble() * 6.28, v = 0.1 + r.nextDouble() * 0.18, up = 0.15 + r.nextDouble() * 0.35;
                 Vec3d p = floor.add(Math.cos(a) * v * t, Math.max(0, up * t - 0.018 * t * t), Math.sin(a) * v * t);
@@ -242,10 +246,86 @@ final class Fx {
         }
     }
 
+    private static void particle(Vec3d p, int shape, double size, int c, double f) {
+        Vec3d x = side(p), y = new Vec3d(0, 1, 0);
+        glow(p, shape == 3 ? size * 1.3 : size, color(c, (shape == 3 ? 1 : 0.5) * f));
+        if (shape == 0 || shape == 1) {
+            int rays = shape == 0 ? 4 : 6;
+            for (int i = 0; i < rays; i++) {
+                double a = i * Math.PI * 2 / rays;
+                Vec3d d = x.multiply(Math.cos(a)).add(y.multiply(Math.sin(a)));
+                Vec3d end = p.add(d.multiply(size * (shape == 0 ? 1.5 : 1.2)));
+                glowLine(p, end, size * 0.35, color(shape == 0 ? c : 0xFFFFFF, f));
+                if (shape == 1) {
+                    Vec3d mid = p.add(d.multiply(size * 0.7));
+                    Vec3d n = x.multiply(-Math.sin(a)).add(y.multiply(Math.cos(a))).multiply(size * 0.35);
+                    glowLine(mid, mid.add(d.multiply(size * 0.35)).add(n), size * 0.2, color(c, f));
+                    glowLine(mid, mid.add(d.multiply(size * 0.35)).subtract(n), size * 0.2, color(c, f));
+                }
+            }
+        } else if (shape == 2) {
+            Vec3d[] h = new Vec3d[24];
+            for (int i = 0; i < 24; i++) {
+                double a = i * Math.PI / 12, s = Math.sin(a);
+                double hx = s * s * s, hy = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16;
+                h[i] = p.add(x.multiply(hx * size)).add(y.multiply(hy * size));
+            }
+            path(h, size * 0.4, color(c, f));
+        }
+    }
+
+    /** Секунды полёта для подписи на экране, меньше нуля = нечего показывать. */
+    static double flight = -1;
+
+    private static void trajectory(float delta) {
+        var mc = MinecraftClient.getInstance();
+        flight = -1;
+        // только в одиночном мире: на серверах это преимущество над другими
+        if (!Config.on("traj") || !mc.isInSingleplayer()) return;
+        var player = mc.player;
+        ItemStack stack = player.getMainHandStack();
+        double speed, gravity = 0.03, lift = 0;
+        if (stack.isOf(Items.ENDER_PEARL) || stack.isOf(Items.SNOWBALL) || stack.isOf(Items.EGG)) speed = 1.5;
+        else if (stack.isOf(Items.SPLASH_POTION) || stack.isOf(Items.LINGERING_POTION)) { speed = 0.5; gravity = 0.05; lift = 20; }
+        else if (stack.isOf(Items.EXPERIENCE_BOTTLE)) { speed = 0.7; gravity = 0.07; lift = 20; }
+        else if (stack.isOf(Items.BOW) && player.isUsingItem()) {
+            double charge = Math.min(1, player.getItemUseTime() / 20.0);
+            speed = 3 * (charge * charge + 2 * charge) / 3;
+            gravity = 0.05;
+        } else if (stack.isOf(Items.CROSSBOW) && CrossbowItem.isCharged(stack)) { speed = 3.15; gravity = 0.05; }
+        else if (stack.isOf(Items.TRIDENT) && player.isUsingItem()) { speed = 2.5; gravity = 0.05; }
+        else return;
+
+        double yaw = Math.toRadians(player.getYaw(delta)), pitch = Math.toRadians(player.getPitch(delta));
+        double up = Math.toRadians(player.getPitch(delta) - lift);
+        Vec3d v = new Vec3d(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(up), Math.cos(yaw) * Math.cos(pitch))
+                .normalize().multiply(speed);
+        Vec3d pos = player.getCameraPosVec(delta).add(0, -0.1, 0);
+        double width = 0.012 * Config.num("trajWidth", 3, 1, 10);
+        int c = Config.colorOf("trajColor");
+        for (int tick = 1; tick <= 100; tick++) {
+            Vec3d next = pos.add(v);
+            var hit = mc.world.raycast(new RaycastContext(pos, next,
+                    RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
+            boolean landed = hit.getType() != HitResult.Type.MISS;
+            if (landed) next = hit.getPos();
+            if (tick > 1) glowLine(pos, next, width * 2, color(c, 1));
+            if (landed) {
+                glow(next, 0.35, color(c, 0.9));
+                glow(next, 0.12, color(0xFFFFFF, 1));
+                flight = tick / 20.0;
+                return;
+            }
+            pos = next;
+            v = v.multiply(0.99).add(0, -gravity, 0);
+        }
+    }
+
     private static void extras(float delta) {
         var mc = MinecraftClient.getInstance();
-        int c = Config.color();
         Vec3d feet = mc.player.getLerpedPos(delta);
+        int c = Config.colorOf("trailColor");
+        double tall = Config.scale("trailTall");
         if (Config.on("trails") && trail.size() > 1) {
             Vec3d last = feet;
             for (int i = 1; i < trail.size(); i++) {
@@ -253,8 +333,8 @@ final class Fx {
                 double f = 1 - (double) i / trail.size();
                 vertex(last.add(0, 0.05, 0), color(c, 0.55 * f));
                 vertex(next.add(0, 0.05, 0), color(c, 0.55 * f));
-                vertex(next.add(0, 1.0, 0), color(c, 0));
-                vertex(last.add(0, 1.0, 0), color(c, 0));
+                vertex(next.add(0, tall, 0), color(c, 0));
+                vertex(last.add(0, tall, 0), color(c, 0));
                 glowLine(last.add(0, 0.07, 0), next.add(0, 0.07, 0), 0.12, color(c, f));
                 last = next;
             }
@@ -262,17 +342,20 @@ final class Fx {
         for (int i = 0; i < jumps.size(); i++) {
             double t = ticks - jumpStart.get(i) + delta, f = Math.max(0, 1 - t / 18);
             Vec3d at = jumps.get(i).add(0, 0.04, 0);
-            ring(at, 0.3 + t * 0.09, 0.35, color(c, 0.9 * f));
-            ring(at, 0.3 + t * 0.09, 0.07, color(0xFFFFFF, f));
+            f = Math.max(0, 1 - t / Config.num("jumpTime", 18, 8, 60));
+            double rad = (0.3 + t * 0.09) * Config.scale("jumpSize");
+            ring(at, rad, 0.35, color(Config.colorOf("jumpColor"), 0.9 * f));
+            ring(at, rad, 0.07, color(0xFFFFFF, f));
         }
         // шляпа: видна только от третьего лица (F5)
         if (Config.on("hat") && !mc.options.getPerspective().isFirstPerson()) {
-            double base = mc.player.getHeight() - 0.08;
-            Vec3d top = feet.add(0, base + 0.34, 0);
+            double base = mc.player.getHeight() - 0.08, wide = 0.62 * Config.scale("hatSize");
+            c = Config.colorOf("hatColor");
+            Vec3d top = feet.add(0, base + 0.34 * Config.scale("hatTall"), 0);
             Vec3d[] rim = new Vec3d[48];
             for (int i = 0; i < 48; i++) {
                 double a = i * Math.PI / 24;
-                rim[i] = feet.add(Math.cos(a) * 0.62, base, Math.sin(a) * 0.62);
+                rim[i] = feet.add(Math.cos(a) * wide, base, Math.sin(a) * wide);
             }
             for (int i = 0; i < 48; i++) {
                 vertex(top, color(0xFFFFFF, 0.75));
@@ -287,7 +370,7 @@ final class Fx {
     private static void esp(Vec3d feet, double t) {
         Vec3d mid = feet.add(0, target.getHeight() * 0.55, 0);
         double w = target.getWidth();
-        int c = Config.espColor(), mode = Config.espMode();
+        int c = Config.colorOf("espColor"), mode = Config.espMode();
         double k0 = Config.num("espSize", 100, 40, 200) / 100.0;
         if (mode == 0) {
             Vec3d view = cam.subtract(mid).normalize();

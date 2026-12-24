@@ -72,7 +72,7 @@ final class KillEffects {
             if (d.age % 2 == 0) burst(world, ParticleTypes.SMOKE, d.from.lerp(d.to, (double) d.age / FLIGHT), 1, 0);
         }
 
-        if (Config.on("leaves") && mc.player != null && R.nextInt(8) == 0) {
+        if (Config.on("leaves") && mc.player != null && R.nextInt(22) < Config.num("leafCount", 2, 1, 10)) {
             world.addParticleClient(ParticleTypes.CHERRY_LEAVES,
                     mc.player.getX() + R.nextDouble() * 16 - 8, mc.player.getY() + 3 + R.nextDouble() * 3,
                     mc.player.getZ() + R.nextDouble() * 16 - 8, 0, 0, 0);
@@ -223,6 +223,6 @@ final class KillEffects {
 
     private static void sound(ClientWorld world, Vec3d p, SoundEvent s, float volume, float pitch) {
         if (Config.on("sounds"))
-            world.playSoundClient(p.x, p.y, p.z, s, SoundCategory.PLAYERS, volume, pitch, false);
+            world.playSoundClient(p.x, p.y, p.z, s, SoundCategory.PLAYERS, (float) (volume * Config.scale("volume")), pitch, false);
     }
 }

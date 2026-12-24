@@ -35,6 +35,12 @@ final class Config {
         catch (NumberFormatException e) { return def; }
     }
     static void set(String key, int value) { P.setProperty(key, String.valueOf(value)); save(); }
+    static void unset(String key) { P.remove(key); save(); }
+    static int colorOf(String key) {
+        try { return 0xFF000000 | Integer.parseInt(P.getProperty(key)); }
+        catch (NumberFormatException e) { return color(); }
+    }
+    static double scale(String key) { return num(key, 100, 20, 300) / 100.0; }
     static int color() {
         try { return 0xFF000000 | Integer.parseInt(P.getProperty("color", "10185983")); }
         catch (NumberFormatException e) { return 0xFF9B6CFF; }

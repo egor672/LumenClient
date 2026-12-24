@@ -45,11 +45,16 @@ public class LumenHud implements ClientModInitializer {
         if (Config.on("gui")) {
             // картинка в левом нижнем углу
             int n = Config.num("guiPic", 1, 1, 10);
+            double zoom = Config.scale("guiSize");
             if (n <= 2) {
-                int h = 96, w = n == 1 ? h * 216 / 384 : h;
+                int h = (int) (96 * zoom), w = n == 1 ? h * 216 / 384 : h;
                 ctx.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of("lumen", "gui/" + n + ".png"),
                         2, ctx.getScaledWindowHeight() - h - 2, 0, 0, w, h, w, h);
             }
+        }
+        if (Fx.flight >= 0) {
+            ctx.drawCenteredTextWithShadow(mc.textRenderer, String.format("%.1f с", Fx.flight),
+                    ctx.getScaledWindowWidth() / 2, ctx.getScaledWindowHeight() / 2 + 12, 0xFFFFFFFF);
         }
         if (!Config.on("hud")) return;
 
