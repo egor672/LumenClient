@@ -213,40 +213,77 @@ final class Fx {
     private static void esp(Vec3d feet, double t) {
         Vec3d mid = feet.add(0, target.getHeight() * 0.55, 0);
         double w = target.getWidth();
-        int c = Config.color(), mode = Config.espMode();
+        int c = Config.espColor(), mode = Config.espMode();
         if (mode == 0) {
             Vec3d view = cam.subtract(mid).normalize();
             Vec3d side = view.crossProduct(new Vec3d(0, 1, 0)).normalize(), up = side.crossProduct(view);
-            Vec3d center = mid.add(view.multiply(w * 0.8));
-            double size = Math.max(0.45, w * 0.8) * (1 + 0.08 * Math.sin(t * 0.25));
-            Vec3d[] p = new Vec3d[4];
-            for (int i = 0; i < 4; i++) {
-                double a = t * 0.07 + i * Math.PI / 2;
-                p[i] = center.add(side.multiply(Math.cos(a) * size)).add(up.multiply(Math.sin(a) * size));
+            Vec3d center = mid.add(view.multiply(w * 0.85));
+            double half = Math.max(0.34, w * 0.6) * (1 + 0.07 * Math.sin(t * 0.2)), corner = half * 0.42;
+            double turn = Math.PI / 4 + t * 0.05;
+            // квадрат со скруглёнными углами: четыре дуги
+            Vec3d[] p = new Vec3d[64];
+            for (int i = 0; i < 64; i++) {
+                int q = i / 16;
+                double a = q * Math.PI / 2 + (i % 16) / 15.0 * Math.PI / 2;
+                double x = (q == 0 || q == 3 ? 1 : -1) * (half - corner) + Math.cos(a) * corner;
+                double y = (q < 2 ? 1 : -1) * (half - corner) + Math.sin(a) * corner;
+                p[i] = center.add(side.multiply(x * Math.cos(turn) - y * Math.sin(turn)))
+                        .add(up.multiply(x * Math.sin(turn) + y * Math.cos(turn)));
             }
-            for (int i = 0; i < 4; i++) {
-                glowLine(p[i], p[(i + 1) % 4], 0.3, color(c, 0.55));
-                glowLine(p[i], p[(i + 1) % 4], 0.09, color(c, 1));
-                glowLine(p[i], p[(i + 1) % 4], 0.03, color(0xFFFFFF, 1));
-                glow(p[i], 0.16, color(c, 1));
-            }
+            glow(center, half * 1.5, color(c, 0.22));
+            path(p, 0.34, color(c, 0.6));
+            path(p, 0.11, color(c, 1));
+            path(p, 0.035, color(0xFFFFFF, 1));
         } else if (mode == 1) {
             for (int g = 0; g < 3; g++) {
-                Vec3d prev = null;
-                for (int k = 0; k < 32; k++) {
-                    double a = t * 0.22 - k * 0.07 + g * 2.094;
-                    double y = Math.sin(t * 0.1 - k * 0.03 + g * 2) * target.getHeight() * 0.35;
-                    Vec3d p = mid.add(Math.cos(a) * (w + 0.15), y, Math.sin(a) * (w + 0.15));
-                    double f = 1 - k / 32.0;
-                    if (prev != null) glowLine(prev, p, 0.22 * f, color(c, f));
-                    else glow(p, 0.2, color(0xFFFFFF, 0.9));
-                    prev = p;
+                for (int k = 70; k >= 0; k--) {
+                    double a = t * 0.2 - k * 0.028 + g * 2.094, f = 1 - k / 72.0;
+                    double y = Math.sin(t * 0.09 - k * 0.012 + g * 2.1) * target.getHeight() * 0.36;
+                    Vec3d p = mid.add(Math.cos(a) * (w + 0.18), y, Math.sin(a) * (w + 0.18));
+                    glow(p, 0.04 + 0.17 * f, color(c, 0.6 * f * f));
+                    if (k == 0) {
+                        glow(p, 0.34, color(c, 0.9));
+                        glow(p, 0.11, color(0xFFFFFF, 1));
+                    }
                 }
             }
         } else {
-            double y = (Math.sin(t * 0.12) + 1) / 2 * target.getHeight(), rad = w + 0.2;
-            ring(feet.add(0, y, 0), rad, 0.22, color(c, 0.7));
-            ring(feet.add(0, y, 0), rad, 0.06, color(0xFFFFFF, 1));
+            double phase = t * 0.11, y = (Math.sin(phase) + 1) / 2 * target.getHeight(), rad = w + 0.22;
+            double tail = -Math.cos(phase) * 0.45;
+            Vec3d[] p = new Vec3d[96];
+            for (int i = 0; i < 96; i++) {
+                double a = i * Math.PI / 48;
+                p[i] = feet.add(Math.cos(a) * rad, y, Math.sin(a) * rad);
+            }
+            // мягкий шлейф за кольцом
+            for (int i = 0; i < 96; i++) {
+                Vec3d a = p[i], b = p[(i + 1) % 96];
+                vertex(a, color(c, 0.55));
+                vertex(b, color(c, 0.55));
+                vertex(b.add(0, tail, 0), color(c, 0));
+                vertex(a.add(0, tail, 0), color(c, 0));
+            }
+            path(p, 0.2, color(c, 0.8));
+            path(p, 0.05, color(0xFFFFFF, 1));
+        }
+    }
+
+    /** Замкнутая гладкая лента: соседние куски имеют общие края, без зубцов. */
+    private static void path(Vec3d[] p, double width, int color) {
+        int n = p.length, edge = color & 0xFFFFFF;
+        Vec3d[] off = new Vec3d[n];
+        for (int i = 0; i < n; i++) {
+            Vec3d along = p[(i + 1) % n].subtract(p[(i + n - 1) % n]);
+            off[i] = along.crossProduct(cam.subtract(p[i])).normalize().multiply(width / 2);
+        }
+        for (int i = 0; i < n; i++) {
+            int k = (i + 1) % n;
+            for (int s = -1; s <= 1; s += 2) {
+                vertex(p[i], color);
+                vertex(p[k], color);
+                vertex(p[k].add(off[k].multiply(s)), edge);
+                vertex(p[i].add(off[i].multiply(s)), edge);
+            }
         }
     }
 

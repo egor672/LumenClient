@@ -43,7 +43,7 @@ class Menu extends Screen {
     public void render(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         int accent = Config.color();
-        ctx.drawCenteredTextWithShadow(textRenderer, ui("L U M E N  v8"), width / 2, 12, accent);
+        ctx.drawCenteredTextWithShadow(textRenderer, ui("L U M E N  v9"), width / 2, 12, accent);
         for (int c = 0; c < COLUMNS.length; c++) {
             int x = left(c);
             round(ctx, x - 2, 28, 95, 24 + ITEMS[c].length * 19, 0xE0121219);
@@ -64,6 +64,8 @@ class Menu extends Screen {
             String[][] esp = {{"Мобы", "espMobs"}, {"Игроки", "espPlayers"}, {"Боты", "espBots"}};
             if (popup == 2) for (int i = 0; i < esp.length; i++)
                 button(ctx, x + 102, 152 + i * 19, esp[i][0], Config.on(esp[i][1]), mx, my);
+            if (popup == 2) for (int i = 0; i < SWATCHES.length; i++)
+                round(ctx, x + 45 + i * 14, 214, 12, 12, SWATCHES[i]);
             if (popup == 1) for (int i = 0; i < TARGETS.length; i++)
                 button(ctx, x + 102, 152 + i * 19, TARGETS[i][0], Config.on(TARGETS[i][1]), mx, my);
         }
@@ -113,6 +115,8 @@ class Menu extends Screen {
                 if (inside(mx, my, popupX() + 51, 152 + i * 19, 91, 17)) { Config.toggle(HUD[i][1]); return true; }
         }
         if (popup == 2) {
+            for (int i = 0; i < SWATCHES.length; i++)
+                if (inside(mx, my, popupX() + 45 + i * 14, 214, 12, 12)) { Config.setEspColor(SWATCHES[i]); return true; }
             for (int i = 0; i < Fx.ESP.length; i++)
                 if (inside(mx, my, popupX(), 152 + i * 19, 91, 17)) { Config.setEspMode(i); return true; }
             String[] kinds = {"espMobs", "espPlayers", "espBots"};

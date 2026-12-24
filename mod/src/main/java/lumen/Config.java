@@ -25,6 +25,11 @@ final class Config {
         catch (NumberFormatException e) { return 1; }
     }
     static void setEspMode(int m) { P.setProperty("espMode", String.valueOf(m)); save(); }
+    static int espColor() {
+        try { return 0xFF000000 | Integer.parseInt(P.getProperty("espColor")); }
+        catch (NumberFormatException e) { return color(); }
+    }
+    static void setEspColor(int c) { P.setProperty("espColor", String.valueOf(c & 0xFFFFFF)); save(); }
     static int color() {
         try { return 0xFF000000 | Integer.parseInt(P.getProperty("color", "10185983")); }
         catch (NumberFormatException e) { return 0xFF9B6CFF; }
