@@ -8,12 +8,13 @@ class Menu extends Screen {
     private static final String[] COLUMNS = {"Combat", "Visual", "Player", "Render", "Movement"};
     private static final String[][][] ITEMS = {
         {{"Kill Effect", "kill"}, {"Target ESP", "esp"}, {"Hit Particles", "hits"}, {"Totem Effect", "totem"}},
-        {{"China Hat", "hat"}, {"Cosmetics", "cosm"}, {"Block Overlay", "block"}},
+        {{"China Hat", "hat"}, {"Cosmetics", "cosm"}, {"Block Overlay", "block"}, {"ESP", "info"}},
         {{"Shulker Viewer", "shulker"}, {"Saturation", "sat"}, {"Trajectory", "traj"}},
         {{"HUD", "hud"}, {"Gui", "gui"}, {"Custom World", "world"}, {"Atmosphere", "atmo"}, {"Leaves", "leaves"}, {"Sounds", "sounds"}},
         {{"Trails", "trails"}, {"Jump Circles", "jumps"}}
     };
     private static final java.util.Map<String, String> HELP = java.util.Map.ofEntries(
+            java.util.Map.entry("info", "Ник, HP и вещи того, на кого смотришь"),
             java.util.Map.entry("kill", "Эффект после убийства: кровь, шахед, молния, душа"),
             java.util.Map.entry("esp", "Значок на том, кого ты бьёшь"),
             java.util.Map.entry("hits", "Частицы при ударе"),
@@ -55,6 +56,8 @@ class Menu extends Screen {
             case "hits" -> new Row[]{c("Вид", "hitShape", 0, "Звёзды", "Снежинки", "Сердца", "Точки"),
                     n("Размер", "hitSize", 100, 40, 300, 20), n("Кол-во", "hitCount", 12, 4, 48, 4), k("hitColor")};
             case "traj" -> new Row[]{n("Толщина", "trajWidth", 3, 1, 10, 1), k("trajColor")};
+            case "info" -> new Row[]{t("Игроки", "infoPlayers"), t("Животные", "infoAnimals"), t("Мобы", "infoMobs"),
+                    n("Размер", "infoSize", 100, 60, 200, 20)};
             case "totem" -> new Row[]{k("totemColor")};
             case "cosm" -> new Row[]{c("Вид", "cosmType", 0, "Крылья", "Нимб"), n("Размер", "cosmSize", 100, 50, 200, 10), k("cosmColor")};
             case "block" -> new Row[]{n("Толщина", "blockWidth", 3, 1, 10, 1), n("Заливка", "blockFill", 20, 0, 80, 10), k("blockColor")};
@@ -95,7 +98,7 @@ class Menu extends Screen {
     public void render(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         int accent = Config.color();
-        String tip = "L U M E N  v15";
+        String tip = "L U M E N  v16";
         for (int c = 0; c < COLUMNS.length; c++)
             for (int i = 0; i < ITEMS[c].length; i++)
                 if (popup == null && inside(mx, my, left(c), 48 + i * 19, 91, 17)) tip = HELP.get(ITEMS[c][i][1]);

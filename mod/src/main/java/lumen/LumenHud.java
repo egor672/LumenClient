@@ -38,6 +38,7 @@ public class LumenHud implements ClientModInitializer {
             for (var item : box.iterateNonEmpty())
                 lines.add(net.minecraft.text.Text.literal(item.getCount() + "x ").append(item.getName()));
         });
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(Info::render);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new Menu());
             KillEffects.tick(mc);
