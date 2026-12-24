@@ -8,6 +8,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.world.RaycastContext;
 import org.joml.Matrix4f;
 
 final class Fx {
@@ -17,7 +19,7 @@ final class Fx {
         final int type, life; final Vec3d pos; final double ground; final long seed; int age;
         Effect(int type, Vec3d pos, double ground) {
             this.type = type; this.pos = pos; this.ground = ground; this.seed = System.nanoTime();
-            this.life = type == LIGHTNING ? 24 : type == SOULS ? 60 : 80;
+            this.life = type == LIGHTNING ? 24 : type == SOULS ? 75 : type == LIGHTNING ? 24 : 80;
         }
     }
     private static final List<Effect> list = new ArrayList<>();
@@ -27,7 +29,14 @@ final class Fx {
     private static Matrix4f matrix;
     private static Vec3d cam;
 
-    static void add(int type, Vec3d pos, double ground) { list.add(new Effect(type, pos, ground)); }
+    static void add(int type, Vec3d pos, double ground) {
+        // ищем настоящий верх блока под целью: при смерти моб часто в воздухе
+        var mc = MinecraftClient.getInstance();
+        var hit = mc.world.raycast(new RaycastContext(pos, pos.add(0, -12, 0),
+                RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.ANY, mc.player));
+        if (hit.getType() != HitResult.Type.MISS) ground = hit.getPos().y;
+        list.add(new Effect(type, pos, ground));
+    }
     static void target(LivingEntity e) {
         String kind = "espMobs";
         if (e instanceof PlayerEntity) {
@@ -60,18 +69,15 @@ final class Fx {
         double fade = Math.min(1, (e.life - t) / 15);
         Vec3d floor = new Vec3d(e.pos.x, e.ground + 0.02, e.pos.z);
         if (e.type == BLOOD) {
-            double dry = 1 - 0.35 * t / e.life;
-            // лужа неровной формы из пятен разных оттенков
-            for (int i = 0; i < 16; i++) {
-                double a = r.nextDouble() * 6.28, d = r.nextDouble() * 0.6, grow = Math.min(1, t / (12 + i));
-                disc(floor.add(Math.cos(a) * d * grow, i * 0.0006, Math.sin(a) * d * grow),
-                        (0.2 + r.nextDouble() * 0.35) * grow, color(shade(i % 3 == 0 ? 0x4A0004 : 0x6B0309, dry), 0.93 * fade));
+            double dry = 1 - 0.3 * t / e.life;
+            double spread = 1 - Math.pow(1 - Math.min(1, t / 55), 3);
+            for (int i = 0; i < 9; i++) {
+                double a = r.nextDouble() * 6.28, d = i == 0 ? 0 : r.nextDouble() * 0.75 * spread;
+                pool(floor.add(Math.cos(a) * d, i * 0.0007, Math.sin(a) * d),
+                        (i == 0 ? 1.0 : 0.25 + r.nextDouble() * 0.3) * (0.2 + 0.8 * spread), r.nextDouble() * 6,
+                        color(shade(i % 2 == 0 ? 0x5C0206 : 0x74040A, dry), 0.94 * fade));
             }
-            // блики, чтобы кровь выглядела мокрой
-            for (int i = 0; i < 6; i++) {
-                disc(floor.add(r.nextGaussian() * 0.25, 0.012, r.nextGaussian() * 0.25),
-                        0.04, color(0xC8555C, 0.45 * fade * Math.min(1, t / 20)));
-            }
+            glowFlat(floor.add(0.2, 0.014, -0.15), 0.3 * spread, color(0xD0606A, 0.35 * fade));
             // капли летят, падают и оставляют брызги
             for (int i = 0; i < 70; i++) {
                 double a = r.nextDouble() * 6.28, v = 0.03 + r.nextDouble() * 0.15, up = r.nextDouble() * 0.28;
@@ -90,56 +96,77 @@ final class Fx {
                 }
             }
         } else if (e.type == LIGHTNING) {
-            // плоская 2D-молния, всегда повёрнута к камере
-            Vec3d side = side(floor);
-            double drop = Math.min(1, t / 3), flash = (int) t % 4 == 3 ? 0.4 : 1;
-            double[][] zig = {{0.9, 9}, {-0.5, 6.2}, {0.45, 5.9}, {-0.6, 3}, {0.25, 2.8}, {0, 0}};
-            double[] width = {0.05, 0.75, 0.6, 0.55, 0.4, 0.02};
-            double[][] glow = {{2.6, 0.18}, {1.6, 0.4}, {1.0, 0.95}, {0.4, 1}};
-            for (int layer = 0; layer < glow.length; layer++) {
-                int c = color(layer == 3 ? 0xFFFFFF : Config.color(), glow[layer][1] * fade * flash);
-                for (int k = 0; k < zig.length - 1 && k < drop * 5; k++) {
-                    Vec3d a = floor.add(side.multiply(zig[k][0])).add(0, zig[k][1], 0);
-                    Vec3d b = floor.add(side.multiply(zig[k + 1][0])).add(0, zig[k + 1][1], 0);
-                    Vec3d wa = side.multiply(width[k] * glow[layer][0] / 2), wb = side.multiply(width[k + 1] * glow[layer][0] / 2);
-                    quad(c, a.add(wa), b.add(wb), b.subtract(wb), a.subtract(wa));
+            double flash = (int) t % 5 == 4 ? 0.45 : 1, a1 = fade * flash;
+            int main = Config.color();
+            for (int bolt = 0; bolt < 3; bolt++) {
+                Random shape = new Random(e.seed + bolt * 31L + (int) (t / 3));
+                double thick = bolt == 0 ? 1 : 0.4;
+                Vec3d last = floor.add(shape.nextGaussian() * bolt, 24, shape.nextGaussian() * bolt);
+                for (int i = 1; i <= 16; i++) {
+                    double k = 1 - i / 16.0, wide = i == 16 ? 0 : 1.1;
+                    Vec3d next = floor.add(shape.nextGaussian() * wide * (0.3 + k), 24 * k, shape.nextGaussian() * wide * (0.3 + k));
+                    glowLine(last, next, 1.8 * thick, color(main, 0.55 * a1));
+                    glowLine(last, next, 0.55 * thick, color(main, a1));
+                    glowLine(last, next, 0.22 * thick, color(0xFFFFFF, a1));
+                    if (bolt == 0 && i % 3 == 0) {
+                        Vec3d branch = next.add(shape.nextGaussian() * 1.6, -1.5, shape.nextGaussian() * 1.6);
+                        glowLine(next, branch, 0.5, color(main, a1));
+                        glowLine(next, branch, 0.12, color(0xFFFFFF, a1));
+                    }
+                    last = next;
                 }
             }
-            for (int ring = 0; ring < 2; ring++) {
-                double rad = Math.max(0, t - ring * 4) * 0.16;
-                for (int i = 0; i < 32; i++) {
-                    double a = i * Math.PI / 16, b = a + Math.PI / 16;
-                    line(floor.add(Math.cos(a) * rad, 0.05, Math.sin(a) * rad),
-                            floor.add(Math.cos(b) * rad, 0.05, Math.sin(b) * rad), 0.12, color(Config.color(), fade));
-                }
-            }
-            for (int i = 0; i < 14; i++) {
-                double a = r.nextDouble() * 6.28, v = 0.08 + r.nextDouble() * 0.12;
-                cube(floor.add(Math.cos(a) * v * t, Math.max(0, 0.25 * t - 0.012 * t * t), Math.sin(a) * v * t),
-                        0.05, color(0xFFFFFF, fade));
+            glow(floor.add(0, 0.8, 0), 3.5 * Math.max(0.2, 1 - t / 20), color(main, 0.85 * a1));
+            glow(floor.add(0, 0.8, 0), 1.4 * Math.max(0.2, 1 - t / 20), color(0xFFFFFF, a1));
+            glowFlat(floor.add(0, 0.02, 0), 3, color(main, 0.7 * fade));
+            ring(floor.add(0, 0.08, 0), t * 0.28, 0.5, color(main, fade));
+            for (int i = 0; i < 30; i++) {
+                double a = r.nextDouble() * 6.28, v = 0.1 + r.nextDouble() * 0.18, up = 0.15 + r.nextDouble() * 0.35;
+                Vec3d p = floor.add(Math.cos(a) * v * t, Math.max(0, up * t - 0.018 * t * t), Math.sin(a) * v * t);
+                glowLine(p, p.add(Math.cos(a) * 0.3, 0.1, Math.sin(a) * 0.3), 0.14, color(0xFFFFFF, fade));
             }
         } else if (e.type == SOULS) {
-            // призрачная фигура поднимается из тела
-            Vec3d c = floor.add(Math.sin(t * 0.15) * 0.25, 0.4 + t * 0.06, 0);
-            Vec3d side = side(c);
-            double a = Math.min(1, t / 8) * fade;
-            int soul = color(0x9FF4FF, 0.65 * a), halo = color(0x35C3F3, 0.2 * a);
-            puff(c.add(0, 1.35, 0), 0.26, soul);
-            puff(c.add(0, 1.35, 0), 0.45, halo);
-            quad(soul, c.add(side.multiply(-0.3)).add(0, 1.05, 0), c.add(side.multiply(0.3)).add(0, 1.05, 0),
-                    c.add(side.multiply(0.2)).add(0, 0.35, 0), c.add(side.multiply(-0.2)).add(0, 0.35, 0));
-            for (int s = -1; s <= 1; s += 2)
-                line(c.add(side.multiply(0.28 * s)).add(0, 1.0, 0),
-                        c.add(side.multiply(0.75 * s)).add(0, 1.1 + 0.2 * Math.sin(t * 0.3), 0), 0.13, soul);
-            Vec3d last = c.add(0, 0.35, 0);
-            for (int i = 1; i <= 6; i++) {
-                Vec3d next = c.add(side.multiply(Math.sin(t * 0.3 - i) * 0.05 * i)).add(0, 0.35 - i * 0.16, 0);
-                line(last, next, 0.36 * (1 - i / 7.0), color(0x9FF4FF, 0.5 * a * (1 - i / 7.0)));
+            double rise = t * 0.055, a = Math.min(1, t / 10) * fade;
+            Vec3d c = floor.add(Math.sin(t * 0.12) * 0.2, 0.5 + rise, 0), side = side(c);
+            // шлейф от тела до груди, плавно сужается и колышется
+            Vec3d last = c.add(0, 1.0, 0);
+            for (int i = 1; i <= 24; i++) {
+                double k = i / 24.0;
+                Vec3d next = c.add(side.multiply(Math.sin(t * 0.25 - k * 6) * 0.3 * k)).add(0, 1.0 - k * 1.7, 0);
+                glowLine(last, next, 0.95 * (1 - k) + 0.05, color(0x3FA9FF, 0.55 * a * (1 - k)));
+                glowLine(last, next, 0.4 * (1 - k), color(0xDDFBFF, 0.85 * a * (1 - k)));
                 last = next;
             }
+            // руки-крылья
+            for (int s = -1; s <= 1; s += 2) {
+                Vec3d from = c.add(0, 1.0, 0);
+                for (int i = 1; i <= 12; i++) {
+                    double k = i / 12.0;
+                    Vec3d to = c.add(side.multiply(s * k * 1.1)).add(0, 1.0 + Math.sin(k * 2.6 + t * 0.2) * 0.45 * k, 0);
+                    glowLine(from, to, 0.4 * (1 - k) + 0.04, color(0x8FE9FF, 0.8 * a * (1 - k * 0.8)));
+                    from = to;
+                }
+            }
+            Vec3d head = c.add(0, 1.38, 0), front = cam.subtract(head).normalize();
+            glow(head, 0.85, color(0x3FA9FF, 0.6 * a));
+            glow(head, 0.33, color(0xFFFFFF, a));
             for (int s = -1; s <= 1; s += 2)
-                puff(c.add(side.multiply(0.09 * s)).add(cam.subtract(c).normalize().multiply(0.28)).add(0, 1.38, 0),
-                        0.05, color(0x06232B, a));
+                glow(head.add(side.multiply(0.1 * s)).add(front.multiply(0.3)), 0.075, color(0x02121C, a));
+            // две спирали света и искры
+            for (int g = 0; g < 2; g++) {
+                Vec3d prev = null;
+                for (int k = 0; k < 30; k++) {
+                    double s = t - k * 0.7, ang = s * 0.22 + g * Math.PI;
+                    Vec3d p = floor.add(Math.cos(ang) * 0.75, Math.max(0, s) * 0.055 + 0.3, Math.sin(ang) * 0.75);
+                    if (prev != null) glowLine(prev, p, 0.2 * (1 - k / 30.0), color(0x7FF6FF, a * (1 - k / 30.0)));
+                    prev = p;
+                }
+            }
+            for (int i = 0; i < 18; i++) {
+                double ang = r.nextDouble() * 6.28, d = r.nextDouble() * 0.9, h = (r.nextDouble() * 2 + t * 0.04) % 3;
+                glow(floor.add(Math.cos(ang) * d, h + rise * 0.5, Math.sin(ang) * d), 0.09, color(0xBFFAFF, a));
+            }
+            ring(floor.add(0, 0.05, 0), 0.4 + t * 0.03, 0.3, color(0x5FD8FF, a * Math.max(0, 1 - t / 45)));
         } else {
             // след Шахеда: гарь, огоньки, обломки и столб дыма
             disc(floor, 2.4, color(0x0C0A08, 0.75 * fade));
@@ -198,30 +225,84 @@ final class Fx {
                 p[i] = center.add(side.multiply(Math.cos(a) * size)).add(up.multiply(Math.sin(a) * size));
             }
             for (int i = 0; i < 4; i++) {
-                for (Vec3d other : new Vec3d[]{p[(i + 1) % 4], p[(i + 3) % 4]}) {
-                    Vec3d end = p[i].lerp(other, 0.38);
-                    line(p[i], end, 0.17, color(c, 0.25));
-                    line(p[i], end, 0.08, color(c, 1));
-                    line(p[i], end, 0.025, color(0xFFFFFF, 1));
-                }
+                glowLine(p[i], p[(i + 1) % 4], 0.3, color(c, 0.55));
+                glowLine(p[i], p[(i + 1) % 4], 0.09, color(c, 1));
+                glowLine(p[i], p[(i + 1) % 4], 0.03, color(0xFFFFFF, 1));
+                glow(p[i], 0.16, color(c, 1));
             }
-            quad(color(c, 0.16), p[0], p[1], p[2], p[3]);
         } else if (mode == 1) {
             for (int g = 0; g < 3; g++) {
-                for (int k = 0; k < 16; k++) {
-                    double a = t * 0.22 - k * 0.14 + g * 2.094;
-                    double y = Math.sin(t * 0.1 - k * 0.06 + g * 2) * target.getHeight() * 0.35;
-                    cube(mid.add(Math.cos(a) * (w + 0.15), y, Math.sin(a) * (w + 0.15)),
-                            0.08 * (1 - k / 18.0), color(c, 1 - k / 17.0));
+                Vec3d prev = null;
+                for (int k = 0; k < 32; k++) {
+                    double a = t * 0.22 - k * 0.07 + g * 2.094;
+                    double y = Math.sin(t * 0.1 - k * 0.03 + g * 2) * target.getHeight() * 0.35;
+                    Vec3d p = mid.add(Math.cos(a) * (w + 0.15), y, Math.sin(a) * (w + 0.15));
+                    double f = 1 - k / 32.0;
+                    if (prev != null) glowLine(prev, p, 0.22 * f, color(c, f));
+                    else glow(p, 0.2, color(0xFFFFFF, 0.9));
+                    prev = p;
                 }
             }
         } else {
             double y = (Math.sin(t * 0.12) + 1) / 2 * target.getHeight(), rad = w + 0.2;
-            for (int i = 0; i < 32; i++) {
-                double a = i * Math.PI / 16, b = a + Math.PI / 16;
-                line(feet.add(Math.cos(a) * rad, y, Math.sin(a) * rad),
-                        feet.add(Math.cos(b) * rad, y, Math.sin(b) * rad), 0.04, color(c, 1));
-            }
+            ring(feet.add(0, y, 0), rad, 0.22, color(c, 0.7));
+            ring(feet.add(0, y, 0), rad, 0.06, color(0xFFFFFF, 1));
+        }
+    }
+
+    private static void vertex(Vec3d p, int color) {
+        Vec3d v = p.subtract(cam);
+        buf.vertex(matrix, (float) v.x, (float) v.y, (float) v.z).color(color);
+    }
+
+    /** Линия с мягкими краями. */
+    private static void glowLine(Vec3d a, Vec3d b, double width, int color) {
+        Vec3d n = b.subtract(a).crossProduct(cam.subtract(a)).normalize().multiply(width / 2);
+        int edge = color & 0xFFFFFF;
+        for (int s = -1; s <= 1; s += 2) {
+            vertex(a, color);
+            vertex(b, color);
+            vertex(b.add(n.multiply(s)), edge);
+            vertex(a.add(n.multiply(s)), edge);
+        }
+    }
+
+    private static void fan(Vec3d c, Vec3d x, Vec3d y, double rad, int color) {
+        int edge = color & 0xFFFFFF;
+        for (int i = 0; i < 32; i++) {
+            double a = i * Math.PI / 16, b = a + Math.PI / 16;
+            vertex(c, color);
+            vertex(c.add(x.multiply(Math.cos(a) * rad)).add(y.multiply(Math.sin(a) * rad)), edge);
+            vertex(c.add(x.multiply(Math.cos(b) * rad)).add(y.multiply(Math.sin(b) * rad)), edge);
+            vertex(c, color);
+        }
+    }
+
+    private static void glow(Vec3d c, double rad, int color) {
+        Vec3d x = side(c);
+        fan(c, x, x.crossProduct(cam.subtract(c).normalize()), rad, color);
+    }
+
+    private static void glowFlat(Vec3d c, double rad, int color) {
+        fan(c, new Vec3d(1, 0, 0), new Vec3d(0, 0, 1), rad, color);
+    }
+
+    private static void ring(Vec3d c, double rad, double width, int color) {
+        for (int i = 0; i < 48; i++) {
+            double a = i * Math.PI / 24, b = a + Math.PI / 24;
+            glowLine(c.add(Math.cos(a) * rad, 0, Math.sin(a) * rad), c.add(Math.cos(b) * rad, 0, Math.sin(b) * rad), width, color);
+        }
+    }
+
+    /** Пятно с неровным, но гладким краем. */
+    private static void pool(Vec3d c, double rad, double phase, int color) {
+        Vec3d prev = null;
+        for (int i = 0; i <= 48; i++) {
+            double a = i * Math.PI / 24;
+            double k = rad * (1 + 0.16 * Math.sin(3 * a + phase) + 0.09 * Math.sin(7 * a + phase * 2));
+            Vec3d p = c.add(Math.cos(a) * k, 0, Math.sin(a) * k);
+            if (prev != null) quad(color, c, prev, p, c);
+            prev = p;
         }
     }
 
