@@ -21,7 +21,7 @@ final class Config {
         catch (NumberFormatException e) { return 1; }
     }
     static int espMode() {
-        try { return Math.floorMod(Integer.parseInt(P.getProperty("espMode", "1")), 3); }
+        try { return Math.floorMod(Integer.parseInt(P.getProperty("espMode", "0")), 3); }
         catch (NumberFormatException e) { return 1; }
     }
     static void setEspMode(int m) { P.setProperty("espMode", String.valueOf(m)); save(); }

@@ -55,9 +55,12 @@ class Menu extends Screen {
             round(ctx, x - 6, 132, 205, 100, 0xF0121219);
             ctx.drawCenteredTextWithShadow(textRenderer, ui(popup == 1 ? "Kill Effect" : "Target ESP"), width / 2, 138, accent);
             if (popup == 2) for (int i = 0; i < Fx.ESP.length; i++)
-                button(ctx, x + 51, 152 + i * 19, Fx.ESP[i], Config.espMode() == i, mx, my);
+                button(ctx, x, 152 + i * 19, Fx.ESP[i], Config.espMode() == i, mx, my);
             if (popup == 1) for (int i = 0; i < Config.MODES.length; i++)
                 button(ctx, x, 152 + i * 19, Config.MODES[i], Config.mode() == i, mx, my);
+            String[][] esp = {{"Мобы", "espMobs"}, {"Игроки", "espPlayers"}, {"Боты", "espBots"}};
+            if (popup == 2) for (int i = 0; i < esp.length; i++)
+                button(ctx, x + 102, 152 + i * 19, esp[i][0], Config.on(esp[i][1]), mx, my);
             if (popup == 1) for (int i = 0; i < TARGETS.length; i++)
                 button(ctx, x + 102, 152 + i * 19, TARGETS[i][0], Config.on(TARGETS[i][1]), mx, my);
         }
@@ -104,7 +107,10 @@ class Menu extends Screen {
         }
         if (popup == 2) {
             for (int i = 0; i < Fx.ESP.length; i++)
-                if (inside(mx, my, popupX() + 51, 152 + i * 19, 91, 17)) { Config.setEspMode(i); return true; }
+                if (inside(mx, my, popupX(), 152 + i * 19, 91, 17)) { Config.setEspMode(i); return true; }
+            String[] kinds = {"espMobs", "espPlayers", "espBots"};
+            for (int i = 0; i < kinds.length; i++)
+                if (inside(mx, my, popupX() + 102, 152 + i * 19, 91, 17)) { Config.toggle(kinds[i]); return true; }
         }
         if (popup == 1) {
             int x = popupX();
