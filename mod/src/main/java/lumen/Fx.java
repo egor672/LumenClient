@@ -80,6 +80,7 @@ final class Fx {
                 add(TOTEM, feet.add(0, 1, 0), feet.y);
             hadTotem = totem;
             var world = MinecraftClient.getInstance().world;
+            Winter.tick(world, feet, ticks);
             if (Config.on("world")) {
                 long[] times = {6000, 12500, 18000, 23200};
                 world.getLevelProperties().setTimeOfDay(times[Config.num("worldTime", 1, 0, 3)]);
@@ -107,6 +108,7 @@ final class Fx {
         cam = ctx.camera().getPos();
         float delta = ctx.tickCounter().getTickProgress(false);
         for (Effect e : list) draw(e, e.age + delta);
+        Winter.render(ticks + delta);
         extras(delta);
         trajectory(delta);
         if (target != null && Config.on("esp")) esp(target.getLerpedPos(delta), ticks + delta);
@@ -421,24 +423,30 @@ final class Fx {
         if (Config.on("block") && mc.crosshairTarget instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK)
             block(hit);
         if (Config.on("cosm") && !mc.options.getPerspective().isFirstPerson()) cosmetics(feet, mc.player.getLerpedPos(delta), delta);
-        // шляпа: видна только от третьего лица (F5)
-        if (Config.on("hat") && !mc.options.getPerspective().isFirstPerson()) {
-            double base = mc.player.getHeight() - 0.08, wide = 0.62 * Config.scale("hatSize");
-            c = Config.colorOf("hatColor");
-            Vec3d top = feet.add(0, base + 0.34 * Config.scale("hatTall"), 0);
-            Vec3d[] rim = new Vec3d[48];
-            for (int i = 0; i < 48; i++) {
-                double a = i * Math.PI / 24;
-                rim[i] = feet.add(Math.cos(a) * wide, base, Math.sin(a) * wide);
-            }
-            for (int i = 0; i < 48; i++) {
-                vertex(top, color(0xFFFFFF, 0.75));
-                vertex(rim[i], color(c, 0.6));
-                vertex(rim[(i + 1) % 48], color(c, 0.6));
-                vertex(top, color(0xFFFFFF, 0.75));
-            }
-            path(rim, 0.06, color(c, 1));
+        if (Config.on("hat") && !mc.options.getPerspective().isFirstPerson()) santa(feet, delta);
+    }
+
+    private static void santa(Vec3d feet, float delta) {
+        var player = MinecraftClient.getInstance().player;
+        double yaw = Math.toRadians(player.getYaw(delta)), size = Config.scale("hatSize"), tall = Config.scale("hatTall");
+        int red = Config.colorOr("hatColor", 0xD9202B);
+        Vec3d back = new Vec3d(Math.sin(yaw), 0, -Math.cos(yaw));
+        Vec3d[][] rings = new Vec3d[7][24];
+        Vec3d top = feet;
+        for (int i = 0; i < 7; i++) {
+            double k = i / 6.0, rad = 0.31 * size * (1 - k * 0.9);
+            // конус загибается назад и свисает
+            top = feet.add(0, player.getHeight() - 0.1 + (Math.sin(k * 2.2) * 0.45) * tall, 0).add(back.multiply(k * k * 0.5 * size));
+            for (int j = 0; j < 24; j++)
+                rings[i][j] = top.add(Math.cos(j * Math.PI / 12) * rad, 0, Math.sin(j * Math.PI / 12) * rad);
         }
+        for (int i = 0; i < 6; i++)
+            for (int j = 0; j < 24; j++)
+                quad(color(red, 1), rings[i][j], rings[i][(j + 1) % 24], rings[i + 1][(j + 1) % 24], rings[i + 1][j]);
+        path(rings[0], 0.17 * size, color(0xFFFFFF, 1));
+        path(rings[0], 0.1 * size, color(0xFFFFFF, 1));
+        glow(top, 0.17 * size, color(0xFFFFFF, 1));
+        glow(top, 0.11 * size, color(0xFFFFFF, 1));
     }
 
     private static void esp(Vec3d feet, double t) {
@@ -547,7 +555,7 @@ final class Fx {
         }
     }
 
-    private static void glow(Vec3d c, double rad, int color) {
+    static void glow(Vec3d c, double rad, int color) {
         Vec3d x = side(c);
         fan(c, x, x.crossProduct(cam.subtract(c).normalize()), rad, color);
     }
@@ -575,11 +583,11 @@ final class Fx {
         }
     }
 
-    private static int color(int rgb, double alpha) {
+    static int color(int rgb, double alpha) {
         return (int) (Math.max(0, Math.min(1, alpha)) * 255) << 24 | (rgb & 0xFFFFFF);
     }
 
-    private static void quad(int color, Vec3d... points) {
+    static void quad(int color, Vec3d... points) {
         for (Vec3d p : points) {
             Vec3d v = p.subtract(cam);
             buf.vertex(matrix, (float) v.x, (float) v.y, (float) v.z).color(color);

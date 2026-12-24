@@ -14,7 +14,7 @@ final class Config {
         if (!Files.exists(FILE)) return;
         try (Reader r = Files.newBufferedReader(FILE)) { P.load(r); } catch (IOException ignored) {}
     }
-    private static final java.util.Set<String> OFF = java.util.Set.of("block", "world", "atmo", "cosm");
+    private static final java.util.Set<String> OFF = java.util.Set.of("block", "world", "atmo", "cosm", "castom", "hitsound", "keys", "cross", "clock");
     static boolean on(String key) { return Boolean.parseBoolean(P.getProperty(key, String.valueOf(!OFF.contains(key)))); }
     static void toggle(String key) { P.setProperty(key, String.valueOf(!on(key))); save(); }
     static int mode() {
@@ -37,6 +37,7 @@ final class Config {
     }
     static void set(String key, int value) { P.setProperty(key, String.valueOf(value)); save(); }
     static void unset(String key) { P.remove(key); save(); }
+    static int colorOr(String key, int def) { return P.containsKey(key) ? colorOf(key) : 0xFF000000 | def; }
     static int colorOf(String key) {
         try { return 0xFF000000 | Integer.parseInt(P.getProperty(key)); }
         catch (NumberFormatException e) { return color(); }

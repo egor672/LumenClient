@@ -32,6 +32,10 @@ final class KillEffects {
         if (e instanceof LivingEntity living && living.isAlive()) {
             hit.put(living, 100);
             Fx.target(living);
+            Screen2.hit(living);
+            if (Config.on("hitsound") && MinecraftClient.getInstance().world != null)
+                sound(MinecraftClient.getInstance().world, new Vec3d(living.getX(), living.getY() + 1, living.getZ()),
+                        SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.6f);
             if (Config.on("hits")) {
                 Vec3d at = new Vec3d(living.getX(), living.getY() + living.getHeight() * 0.6, living.getZ());
                 Fx.add(Fx.HIT, at, living.getY());
