@@ -43,7 +43,7 @@ class Menu extends Screen {
     public void render(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         int accent = Config.color();
-        ctx.drawCenteredTextWithShadow(textRenderer, ui("L U M E N  v10"), width / 2, 12, accent);
+        ctx.drawCenteredTextWithShadow(textRenderer, ui("L U M E N  v11"), width / 2, 12, accent);
         for (int c = 0; c < COLUMNS.length; c++) {
             int x = left(c);
             round(ctx, x - 2, 28, 95, 24 + ITEMS[c].length * 19, 0xE0121219);
@@ -66,14 +66,7 @@ class Menu extends Screen {
                 button(ctx, x + 102, 152 + i * 19, esp[i][0], Config.on(esp[i][1]), mx, my);
             if (popup == 2) for (int i = 0; i < SWATCHES.length; i++)
                 round(ctx, x + 34 + i * 14, 213, 12, 12, SWATCHES[i]);
-            if (popup == 4) {
-            for (int i = 0; i < 10; i++)
-                if (inside(mx, my, popupX() + i % 5 * 39, 156 + i / 5 * 24, 35, 19)) { Config.set("guiPic", i + 1); return true; }
-        }
-        if (popup == 2) {
-            int size = Config.num("espSize", 100, 40, 200);
-            if (inside(mx, my, popupX(), 231, 91, 17)) { Config.set("espSize", Math.max(40, size - 20)); return true; }
-            if (inside(mx, my, popupX() + 102, 231, 91, 17)) { Config.set("espSize", Math.min(200, size + 20)); return true; }
+            if (popup == 2) {
                 button(ctx, x, 231, "- меньше", false, mx, my);
                 ctx.drawCenteredTextWithShadow(textRenderer, ui(Config.num("espSize", 100, 40, 200) + "%"), width / 2, 236, 0xFFFFFFFF);
                 button(ctx, x + 102, 231, "+ больше", false, mx, my);
@@ -127,6 +120,15 @@ class Menu extends Screen {
             if (i < SWATCHES.length) Config.setColor(SWATCHES[i]);
             else custom = !custom;
             return true;
+        }
+        if (popup == 4) {
+            for (int i = 0; i < 10; i++)
+                if (inside(mx, my, popupX() + i % 5 * 39, 156 + i / 5 * 24, 35, 19)) { Config.set("guiPic", i + 1); return true; }
+        }
+        if (popup == 2) {
+            int size = Config.num("espSize", 100, 40, 200);
+            if (inside(mx, my, popupX(), 231, 91, 17)) { Config.set("espSize", Math.max(40, size - 20)); return true; }
+            if (inside(mx, my, popupX() + 102, 231, 91, 17)) { Config.set("espSize", Math.min(200, size + 20)); return true; }
         }
         if (popup == 3) {
             for (int i = 0; i < HUD.length; i++)
