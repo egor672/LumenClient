@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.ItemStack;
 
 /** 777, клавиши, прицел и часы. */
 final class Screen2 {
@@ -30,22 +31,27 @@ final class Screen2 {
         int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight(), accent = Config.color();
         var font = mc.textRenderer;
         LivingEntity e = target;
+        // при открытом чате показываем себя, чтобы панель можно было передвинуть
+        if (e == null && mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen) e = mc.player;
         if (Config.on("777") && e != null && !e.isInvisible()) {
-            int x = w / 2 + 24, y = h / 2 + 14;
-            Menu.round(ctx, x, y, 150, 56, 0xE0101016);
-            if (e instanceof AbstractClientPlayerEntity p) PlayerSkinDrawer.draw(ctx, p.getSkinTextures(), x + 6, y + 6, 30);
-            else InventoryScreen.drawEntity(ctx, x + 6, y + 4, x + 36, y + 38, (int) (26 / Math.max(1, e.getHeight())), 0.06f,
-                    x + 40, y + 10, e);
-            float hp = e.getHealth() + e.getAbsorptionAmount();
-            ctx.drawTextWithShadow(font, e.getName(), x + 42, y + 6, 0xFFFFFFFF);
-            ctx.drawTextWithShadow(font, String.format("HP %.1f", hp), x + 42, y + 17, 0xFFFF6677);
-            ctx.fill(x + 42, y + 29, x + 142, y + 34, 0xFF2A2A36);
-            ctx.fill(x + 42, y + 29, x + 42 + (int) (100 * Math.min(1, e.getHealth() / e.getMaxHealth())), y + 34, accent);
-            int ix = x + 42;
+            int[] at = Ui.drag("target", w / 2 + 24, h / 2 + 14, 130, 38);
+            int x = at[0], y = at[1];
+            Ui.round(ctx, x, y, 130, 38, 8, Ui.PANEL);
+            if (e instanceof AbstractClientPlayerEntity p) PlayerSkinDrawer.draw(ctx, p.getSkinTextures(), x + 6, y + 6, 26);
+            else InventoryScreen.drawEntity(ctx, x + 6, y + 4, x + 32, y + 34, (int) (22 / Math.max(1, e.getHeight())), 0.06f,
+                    x + 36, y + 10, e);
+            String hp = (int) Math.ceil(e.getHealth() + e.getAbsorptionAmount()) + "hp";
+            Ui.text(ctx, e.getName().getString(), x + 38, y + 9, 0xFFFFFFFF);
+            Ui.text(ctx, hp, x + 122 - Ui.width(hp), y + 9, Ui.DIM);
+            Ui.round(ctx, x + 38, y + 25, 84, 4, 2, 0xFF2A2A36);
+            Ui.round(ctx, x + 38, y + 25, Math.max(4, (int) (84 * Math.min(1, e.getHealth() / e.getMaxHealth()))), 4, 2, accent);
+            int ix = x + 4;
             for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
                     EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND}) {
-                ctx.drawItem(e.getEquippedStack(slot), ix, y + 37);
-                ix += 17;
+                ItemStack stack = e.getEquippedStack(slot);
+                if (stack.isEmpty()) continue;
+                ctx.drawItem(stack, ix, y - 17);
+                ix += 18;
             }
         }
         if (Config.on("keys")) {
@@ -69,13 +75,13 @@ final class Screen2 {
         if (Config.on("clock") && mc.player != null) {
             String text = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
                     + "  |  " + mc.player.getHorizontalFacing().asString();
-            Menu.round(ctx, w / 2 - font.getWidth(text) / 2 - 6, 3, font.getWidth(text) + 12, 14, 0xC0101016);
+            Ui.round(ctx, w / 2 - font.getWidth(text) / 2 - 6, 3, font.getWidth(text) + 12, 14, 5, Ui.PANEL);
             ctx.drawCenteredTextWithShadow(font, text, w / 2, 6, accent);
         }
     }
 
     private static void key(DrawContext ctx, MinecraftClient mc, String text, int x, int y, int w, boolean down) {
-        Menu.round(ctx, x, y, w, 20, down ? Config.color() : 0xB0101016);
+        Ui.round(ctx, x, y, w, 20, 5, down ? Config.color() : Ui.PANEL);
         ctx.drawCenteredTextWithShadow(mc.textRenderer, text, x + w / 2, y + 6, 0xFFFFFFFF);
     }
 }

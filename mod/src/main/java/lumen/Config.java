@@ -14,7 +14,7 @@ final class Config {
         if (!Files.exists(FILE)) return;
         try (Reader r = Files.newBufferedReader(FILE)) { P.load(r); } catch (IOException ignored) {}
     }
-    private static final java.util.Set<String> OFF = java.util.Set.of("block", "world", "atmo", "cosm", "castom", "hitsound", "keys", "cross", "clock");
+    private static final java.util.Set<String> OFF = java.util.Set.of("bright", "c_halo", "c_horns", "c_ears", "c_aura", "c_tail", "block", "world", "atmo", "cosm", "castom", "hitsound", "keys", "cross", "clock");
     static boolean on(String key) { return Boolean.parseBoolean(P.getProperty(key, String.valueOf(!OFF.contains(key)))); }
     static void toggle(String key) { P.setProperty(key, String.valueOf(!on(key))); save(); }
     static int mode() {
@@ -43,6 +43,23 @@ final class Config {
         catch (NumberFormatException e) { return color(); }
     }
     static double scale(String key) { return num(key, 100, 20, 300) / 100.0; }
+    static void put(String key, int value) { P.setProperty(key, String.valueOf(value)); }
+
+    static String command(String action) {
+        Path saved = FILE.resolveSibling("lumen-saved.properties");
+        try {
+            if (action.equals("save")) { save(); Files.copy(FILE, saved, StandardCopyOption.REPLACE_EXISTING); return "Конфиг сохранён"; }
+            if (action.equals("load")) {
+                if (!Files.exists(saved)) return "Сначала напиши .cfg save";
+                P.clear();
+                try (Reader r = Files.newBufferedReader(saved)) { P.load(r); }
+                save();
+                return "Конфиг загружен";
+            }
+            if (action.equals("clear")) { P.clear(); save(); return "Настройки сброшены"; }
+        } catch (IOException e) { return "Ошибка: " + e.getMessage(); }
+        return "Команды: .cfg save, .cfg load, .cfg clear";
+    }
     static int color() {
         try { return 0xFF000000 | Integer.parseInt(P.getProperty("color", "10185983")); }
         catch (NumberFormatException e) { return 0xFF9B6CFF; }

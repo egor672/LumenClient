@@ -10,6 +10,7 @@ import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.hit.BlockHitResult;
@@ -21,7 +22,7 @@ import org.joml.Matrix4f;
 
 final class Fx {
     static final int BLOOD = 0, LIGHTNING = 1, SOULS = 2, SCORCH = 3, HIT = 4, TOTEM = 5;
-    private static boolean hadTotem;
+    private static boolean hadTotem, brightOn;
     private static final Random rnd = new Random();
     private static final LinkedList<Vec3d> trail = new LinkedList<>();
     private static final List<Vec3d> jumps = new ArrayList<>();
@@ -65,6 +66,15 @@ final class Fx {
         ticks++;
         var player = MinecraftClient.getInstance().player;
         if (player != null) {
+            var night = player.getStatusEffect(StatusEffects.NIGHT_VISION);
+            if (Config.on("bright")) {
+                if (night == null || night.getDuration() < 300)
+                    player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 420, 0, true, false, false));
+                brightOn = true;
+            } else if (brightOn) {
+                player.removeStatusEffect(StatusEffects.NIGHT_VISION);
+                brightOn = false;
+            }
             Vec3d feet = new Vec3d(player.getX(), player.getY(), player.getZ());
             // след: запоминаем, где игрок был недавно
             if (Config.on("trails") && (trail.isEmpty() || trail.getFirst().squaredDistanceTo(feet) > 0.01)) trail.addFirst(feet);
@@ -299,23 +309,54 @@ final class Fx {
     private static void cosmetics(Vec3d unused, Vec3d feet, float delta) {
         var player = MinecraftClient.getInstance().player;
         int c = Config.colorOf("cosmColor");
-        double size = Config.scale("cosmSize");
-        if (Config.num("cosmType", 0, 0, 1) == 1) {
-            ring(feet.add(0, player.getHeight() + 0.45, 0), 0.32 * size, 0.14, color(c, 0.9));
-            ring(feet.add(0, player.getHeight() + 0.45, 0), 0.32 * size, 0.04, color(0xFFFFFF, 1));
-            return;
-        }
-        double yaw = Math.toRadians(player.getYaw(delta)), flap = 0.35 + 0.25 * Math.sin((ticks + delta) * 0.18);
+        double size = Config.scale("cosmSize"), time = ticks + delta;
+        double yaw = Math.toRadians(player.getYaw(delta)), height = player.getHeight();
         Vec3d back = new Vec3d(Math.sin(yaw), 0, -Math.cos(yaw)), right = new Vec3d(-Math.cos(yaw), 0, -Math.sin(yaw));
-        Vec3d root = feet.add(0, 1.3, 0).add(back.multiply(0.2));
+        if (Config.on("c_halo")) {
+            ring(feet.add(0, height + 0.45, 0), 0.32 * size, 0.14, color(c, 0.9));
+            ring(feet.add(0, height + 0.45, 0), 0.32 * size, 0.04, color(0xFFFFFF, 1));
+        }
         for (int s = -1; s <= 1; s += 2) {
-            Vec3d out = right.multiply(s * Math.cos(flap)).add(back.multiply(Math.sin(flap)));
-            Vec3d tip = root.add(out.multiply(1.1 * size)).add(0, 0.55 * size, 0);
-            Vec3d low = root.add(out.multiply(0.75 * size)).add(0, -0.5 * size, 0);
-            quad(color(c, 0.45), root, tip, low, root.add(0, -0.25, 0));
-            glowLine(root, tip, 0.12, color(c, 1));
-            glowLine(tip, low, 0.09, color(c, 1));
-            glowLine(low, root.add(0, -0.25, 0), 0.07, color(c, 1));
+            Vec3d head = feet.add(0, height - 0.02, 0).add(right.multiply(s * 0.17));
+            if (Config.on("c_horns")) {
+                Vec3d mid = head.add(right.multiply(s * 0.14 * size)).add(0, 0.14 * size, 0);
+                glowLine(head, mid, 0.14, color(c, 1));
+                glowLine(mid, mid.add(0, 0.2 * size, 0), 0.09, color(c, 1));
+            }
+            if (Config.on("c_ears")) {
+                Vec3d tip = head.add(right.multiply(s * 0.06)).add(0, 0.26 * size, 0);
+                Vec3d in = head.subtract(right.multiply(s * 0.12)), out = head.add(right.multiply(s * 0.1));
+                quad(color(c, 1), in, tip, out, out);
+                quad(color(0xFFB7D0, 1), in.lerp(tip, 0.3).add(back.multiply(-0.01)), tip.add(0, -0.07, 0),
+                        out.lerp(tip, 0.3).add(back.multiply(-0.01)), head);
+            }
+            if (Config.on("c_wings")) {
+                double flap = 0.35 + 0.25 * Math.sin(time * 0.18);
+                Vec3d root = feet.add(0, 1.3, 0).add(back.multiply(0.2));
+                Vec3d out = right.multiply(s * Math.cos(flap)).add(back.multiply(Math.sin(flap)));
+                Vec3d tip = root.add(out.multiply(1.1 * size)).add(0, 0.55 * size, 0);
+                Vec3d low = root.add(out.multiply(0.75 * size)).add(0, -0.5 * size, 0);
+                quad(color(c, 0.45), root, tip, low, root.add(0, -0.25, 0));
+                glowLine(root, tip, 0.12, color(c, 1));
+                glowLine(tip, low, 0.09, color(c, 1));
+                glowLine(low, root.add(0, -0.25, 0), 0.07, color(c, 1));
+            }
+        }
+        if (Config.on("c_tail")) {
+            Vec3d last = feet.add(0, 0.8, 0).add(back.multiply(0.15));
+            for (int i = 1; i <= 12; i++) {
+                double k = i / 12.0;
+                Vec3d next = feet.add(0, 0.8 - Math.sin(k * 2.6) * 0.3 * size, 0).add(back.multiply(0.15 + k * 0.75 * size))
+                        .add(right.multiply(Math.sin(time * 0.15 - k * 4) * 0.22 * k));
+                glowLine(last, next, 0.18 - k * 0.1, color(c, 1));
+                last = next;
+            }
+        }
+        if (Config.on("c_aura")) {
+            for (int i = 0; i < 26; i++) {
+                double a = i * 2.4 + time * 0.06, h = (i * 0.37 + time * 0.025) % 2.2;
+                glow(feet.add(Math.cos(a) * 0.75, h, Math.sin(a) * 0.75), 0.09 * size, color(c, 1 - h / 2.3));
+            }
         }
     }
 
