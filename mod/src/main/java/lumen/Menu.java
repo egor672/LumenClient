@@ -91,11 +91,11 @@ class Menu extends Screen {
     @Override public boolean shouldPause() { return false; }
 
     // меню рисуется в своём масштабе, чтобы влезть на любой экран
-    private float zoom() { return Math.min(1f, Math.min(width / 560f, height / 270f)); }
+    private float zoom() { return Math.min(1f, Math.min(width / 590f, height / 270f)); }
     private int vw() { return (int) (width / zoom()); }
     private int vh() { return (int) (height / zoom()); }
-    private int left(int column) { return vw() / 2 - 188 + column * 92; }
-    private int themeX() { return left(0) - 86; }
+    private int left(int column) { return vw() / 2 - 192 + column * 96; }
+    private int themeX() { return vw() / 2 - 288; }
     private int popX() { return vw() / 2 - 100; }
     private int popY() { return Math.max(20, vh() / 2 - 90); }
     private static int rowHeight(Row r) { return r.type() == 'G' ? (r.options().length + 2) / 3 * 19 : 19; }
@@ -122,26 +122,26 @@ class Menu extends Screen {
         var m = ctx.getMatrices();
         m.pushMatrix();
         m.scale(zoom(), zoom());
-        String tip = "Lumen v18";
+        String tip = "Lumen v19";
         int tx = themeX();
-        Ui.round(ctx, tx, 40, 80, 28 + (THEMES.length + 1) * 18, 6, Ui.PANEL);
+        Ui.round(ctx, tx, 40, 92, 26 + (THEMES.length + 1) * 18, 6, Ui.PANEL);
         Ui.text(ctx, "Темы", tx + 8, 46, 0xFFFFFFFF);
         for (int i = 0; i <= THEMES.length; i++) {
             int y = 60 + i * 18;
             boolean own = i == THEMES.length;
-            item(ctx, tx + 4, y, 72, own ? "   Своя" : "   " + THEMES[i], false, mx, my);
+            item(ctx, tx + 4, y, 84, own ? "   Своя" : "   " + THEMES[i], false, mx, my);
             Ui.round(ctx, tx + 9, y + 5, 7, 7, 3, own ? Config.color() : SWATCHES[i]);
         }
         for (int c = 0; c < COLUMNS.length; c++) {
             int x = left(c);
-            Ui.round(ctx, x, 40, 88, 26 + ITEMS[c].length * 18, 6, Ui.PANEL);
+            Ui.round(ctx, x, 40, 92, 26 + (THEMES.length + 1) * 18, 6, Ui.PANEL);
             Ui.text(ctx, COLUMNS[c], x + 8, 46, 0xFFFFFFFF);
             for (int i = 0; i < ITEMS[c].length; i++) {
                 int y = 60 + i * 18;
                 boolean on = Config.on(ITEMS[c][i][1]);
-                item(ctx, x + 4, y, 80, ITEMS[c][i][0], on, mx, my);
-                Ui.text(ctx, "›", x + 77, y + 4, on ? Ui.on(Config.color()) : Ui.DIM);
-                if (popup == null && inside(mx, my, x + 4, y, 80, 17)) tip = HELP.get(ITEMS[c][i][1]);
+                item(ctx, x + 4, y, 84, ITEMS[c][i][0], on, mx, my);
+                Ui.text(ctx, ">", x + 79, y + 4, on ? Ui.on(Config.color()) : Ui.DIM);
+                if (popup == null && inside(mx, my, x + 4, y, 84, 17)) tip = HELP.get(ITEMS[c][i][1]);
             }
         }
         Ui.text(ctx, tip, vw() / 2 - Ui.width(tip) / 2, 24, 0xFFFFFFFF);
@@ -165,7 +165,7 @@ class Menu extends Screen {
         int x = popX(), y = popY();
         Ui.round(ctx, x - 6, y, 212, popHeight(rows), 8, 0xFC141419);
         Ui.text(ctx, popupTitle, x, y + 7, 0xFFFFFFFF);
-        Ui.text(ctx, "✕", x + 192, y + 7, Ui.DIM);
+        Ui.text(ctx, "x", x + 192, y + 7, Ui.DIM);
         if (rows.length == 0) Ui.text(ctx, "Настроек нет", x, y + 19, Ui.DIM);
         y += 22;
         for (Row r : rows) {
@@ -177,7 +177,7 @@ class Menu extends Screen {
                 }
             } else if (r.type() == 'C') {
                 int v = Config.num(r.key(), r.def(), base(r), r.max() + base(r)) - base(r);
-                item(ctx, x, y, 200, r.label() + ":   ‹ " + r.options()[v] + " ›", false, mx, my);
+                item(ctx, x, y, 200, r.label() + ":   < " + r.options()[v] + " >", false, mx, my);
             } else if (r.type() == 'S') {
                 item(ctx, x, y, 200, "–        " + r.label() + ": " + Config.num(r.key(), r.def(), r.min(), r.max()), false, mx, my);
                 Ui.text(ctx, "+", x + 188, y + 4, 0xFFFFFFFF);
@@ -215,15 +215,15 @@ class Menu extends Screen {
             return true;
         }
         for (int i = 0; i <= THEMES.length; i++) {
-            if (!inside(mx, my, tx + 4, 60 + i * 18, 72, 17)) continue;
+            if (!inside(mx, my, tx + 4, 60 + i * 18, 84, 17)) continue;
             if (i == THEMES.length) custom = !custom;
             else Config.setColor(SWATCHES[i]);
             return true;
         }
         for (int c = 0; c < COLUMNS.length; c++) {
             for (int i = 0; i < ITEMS[c].length; i++) {
-                if (!inside(mx, my, left(c) + 4, 60 + i * 18, 80, 17)) continue;
-                if (button == 1 || mx >= left(c) + 72) {
+                if (!inside(mx, my, left(c) + 4, 60 + i * 18, 84, 17)) continue;
+                if (button == 1 || mx >= left(c) + 76) {
                     popup = ITEMS[c][i][1];
                     popupTitle = ITEMS[c][i][0];
                 } else Config.toggle(ITEMS[c][i][1]);
