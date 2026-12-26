@@ -8,9 +8,9 @@ class Menu extends Screen {
     private static final String[] COLUMNS = {"Combat", "Visual", "Player", "Render", "Movement", "Items", "Extra"};
     private static final String[][][] ITEMS = {
         {{"Kill Effect", "kill"}, {"Target ESP", "esp"}, {"Hit Particles", "hits"}, {"Totem Effect", "totem"}, {"777", "777"}, {"Hit Sound", "hitsound"}, {"Firework", "firework"}},
-        {{"Santa Hat", "hat"}, {"Cosmetics", "cosm"}, {"Block Overlay", "block"}, {"ESP", "info"}, {"Crosshair", "cross"}},
+        {{"Santa Hat", "hat"}, {"Cosmetics", "cosm"}, {"Block Overlay", "block"}, {"Name Tags", "info"}, {"Crosshair", "cross"}},
         {{"Shulker Viewer", "shulker"}, {"Saturation", "sat"}, {"Trajectory", "traj"}, {"Keystrokes", "keys"}, {"Clock", "clock"}},
-        {{"Castom", "castom"}, {"HUD", "hud"}, {"Dark Hotbar", "darkhud"}, {"Dark Tab", "darktab"}, {"Gui", "gui"}, {"Custom World", "world"}, {"Atmosphere", "atmo"}, {"Leaves", "leaves"}, {"Sounds", "sounds"}},
+        {{"Castom", "castom"}, {"HUD", "hud"}, {"Dark Hotbar", "darkhud"}, {"Dark Tab", "darktab"}, {"Gui", "gui"}, {"Custom World", "world"}, {"Atmosphere", "atmo"}, {"Removals", "removals"}, {"Sounds", "sounds"}},
         {{"Trails", "trails"}, {"Jump Circles", "jumps"}, {"Sprint", "sprint"}, {"Inventory Walk", "invwalk"}},
         {{"Дезка", "i_dez"}, {"Пласт", "i_plast"}, {"Божка", "i_bozhka"}, {"Трапка", "i_trap"}, {"Святая вода", "i_holy"}, {"Радиация", "i_rad"}, {"Явная пыль", "i_dust"}, {"Смерч", "i_fire"}, {"Заморозка", "i_ice"}, {"Хлопушка", "i_pop"}},
         {{"Cooldowns", "cooldowns"}, {"Item Count", "count"}, {"Armor Alert", "alert"}, {"Session Info", "session"}, {"Binds List", "bindlist"}, {"Notifications", "notify"}, {"Damage Numbers", "damage"}, {"Hit Marker", "marker"}, {"Zoom (C)", "zoom"}, {"Rainbow", "rainbow"}}
@@ -49,6 +49,7 @@ class Menu extends Screen {
             java.util.Map.entry("zoom", "Приближение, пока зажата C"),
             java.util.Map.entry("rainbow", "Цвет клиента переливается"),
             java.util.Map.entry("firework", "Салют после убийства"),
+            java.util.Map.entry("removals", "Убирает тряску, огонь на экране, тьму и тошноту"),
             java.util.Map.entry("kill", "Эффект после убийства: кровь, шахед, молния, душа"),
             java.util.Map.entry("esp", "Значок на том, кого ты бьёшь"),
             java.util.Map.entry("hits", "Частицы при ударе"),
@@ -95,7 +96,7 @@ class Menu extends Screen {
             case "castom" -> new Row[]{n("Снегопад", "snowFall", 4, 1, 10, 1), n("Радиус снега", "snowRadius", 48, 16, 96, 16), t("Ёлка и подарки", "tree")};
             case "777", "hitsound", "keys", "clock" -> new Row[0];
             case "cross" -> new Row[]{c("Вид", "crossType", 0, "Точка", "Крест", "Круг"), k("crossColor")};
-            case "cooldowns", "count", "alert", "session", "bindlist", "notify", "damage", "marker", "zoom", "rainbow", "firework", "sprint", "invwalk", "darkhud", "darktab", "bright" -> new Row[0];
+            case "cooldowns", "count", "session", "bindlist", "notify", "damage", "marker", "zoom", "rainbow", "firework", "sprint", "invwalk", "darkhud", "darktab", "bright" -> new Row[0];
             case "totem" -> new Row[]{k("totemColor")};
             case "cosm" -> new Row[]{new Row('G', "", "", 0, 0, 0, 0, new String[]{"Крылья:c_wings", "Нимб:c_halo",
                     "Рога:c_horns", "Ушки:c_ears", "Аура:c_aura", "Хвост:c_tail"}),
@@ -103,7 +104,10 @@ class Menu extends Screen {
             case "block" -> new Row[]{n("Толщина", "blockWidth", 3, 1, 10, 1), n("Заливка", "blockFill", 20, 0, 80, 10), k("blockColor")};
             case "shulker", "sat" -> new Row[0];
             case "world" -> new Row[]{c("Время", "worldTime", 1, "День", "Закат", "Ночь", "Рассвет")};
-            case "atmo" -> new Row[]{c("Вид", "atmoType", 0, "Снег", "Светлячки", "Искры", "Пепел"), n("Кол-во", "atmoCount", 3, 1, 10, 1)};
+            case "atmo" -> new Row[]{c("Вид", "atmoShape", 1, "Звёзды", "Снежинки", "Сердца", "Точки"), n("Кол-во", "atmoNum", 60, 10, 250, 10),
+                    n("Радиус", "atmoRadius", 20, 5, 250, 5), n("Размер", "atmoSize", 100, 40, 250, 10), k("atmoColor")};
+            case "removals" -> new Row[]{t("Тряска", "rm_shake"), t("Огонь на экране", "rm_fire"), t("Пульс тьмы", "rm_dark"), t("Тошнота", "rm_nausea"), t("Трава и цветы", "rm_grass"), t("Слепота (одиночная)", "rm_blind")};
+            case "alert" -> new Row[]{n("Кричать при %", "alertAt", 20, 5, 60, 5)};
             case "leaves" -> new Row[]{n("Кол-во", "leafCount", 2, 1, 10, 1)};
             default -> new Row[]{n("Громкость", "volume", 100, 20, 200, 20)};
         };
@@ -176,7 +180,7 @@ class Menu extends Screen {
         // меню мягко выезжает снизу при открытии
         double left = 1 - Math.min(1, (System.currentTimeMillis() - opened) / 180.0);
         m.translate(0f, (float) (left * left * 40));
-        String tip = "Lumen v29   |   колёсико мыши по функции = бинд";
+        String tip = "Lumen v33   |   колёсико мыши по функции = бинд";
         int tx = themeX();
         Ui.round(ctx, tx, 40, 92, 26 + (THEMES.length + 1) * 18, 6, Ui.PANEL);
         Ui.text(ctx, "Темы", tx + 8, 46, 0xFFFFFFFF);

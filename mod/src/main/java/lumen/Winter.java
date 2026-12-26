@@ -40,6 +40,7 @@ final class Winter {
         int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING, x, z) - 1;
         if (Math.abs(y - feetY) > 56) return;
         boolean canopy = false;
+        int below = 0;
         // идём вниз: снег на кроне, а потом и на земле под деревом
         for (int i = 0; i < 40; i++, y--) {
             pos.set(x, y, z);
@@ -49,9 +50,16 @@ final class Winter {
             boolean tree = state.isIn(BlockTags.LEAVES) || state.isIn(BlockTags.LOGS);
             if (shape.isEmpty() || !state.isOpaque() && !tree && shape.getBoundingBox().maxY < 0.4) continue;
             if (tree && canopy) continue;
+            if (canopy) {
+                if (++below > 14) return; // глубже не ищем, чтобы не тратить FPS
+                // под кроной или навесом: нужен пустой блок сверху и свет с неба (не дом и не пещера)
+                if (!world.getBlockState(pos.up()).getOutlineShape(world, pos.up()).isEmpty()
+                        && world.getBlockState(pos.up()).isOpaque()) continue;
+                if (world.getLightLevel(net.minecraft.world.LightType.SKY, pos.up()) < 9) return;
+            }
             int shade = 236 + Math.floorMod(x * 73428767 ^ z * 912931, 12);
             building.add(new Tile(x, y + shape.getBoundingBox().maxY + 0.015, z, 0xF2000000 | shade << 16 | shade << 8 | 252));
-            if (!tree) return;
+            if (canopy && !tree) return;
             canopy = true;
         }
     }

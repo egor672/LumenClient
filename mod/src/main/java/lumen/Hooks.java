@@ -36,6 +36,45 @@ public final class Hooks {
         }
     }
 
+    private static volatile boolean noGrass;
+
+    public static boolean hidden(net.minecraft.block.BlockState state) {
+        if (!noGrass) return false;
+        var block = state.getBlock();
+        return state.isIn(net.minecraft.registry.tag.BlockTags.SMALL_FLOWERS)
+                || block == net.minecraft.block.Blocks.SHORT_GRASS || block == net.minecraft.block.Blocks.TALL_GRASS
+                || block == net.minecraft.block.Blocks.FERN || block == net.minecraft.block.Blocks.LARGE_FERN
+                || block == net.minecraft.block.Blocks.DEAD_BUSH || block == net.minecraft.block.Blocks.SUNFLOWER
+                || block == net.minecraft.block.Blocks.LILAC || block == net.minecraft.block.Blocks.ROSE_BUSH
+                || block == net.minecraft.block.Blocks.PEONY || block == net.minecraft.block.Blocks.PINK_PETALS
+                || block == net.minecraft.block.Blocks.WILDFLOWERS;
+    }
+
+    public static boolean noFire() { return Config.on("removals") && Config.on("rm_fire"); }
+
+    private static boolean frost;
+
+    static void tickVisuals(MinecraftClient mc) {
+        // после включения Castom чанки надо перерисовать, чтобы трава поменяла цвет
+        if (mc.world != null && frost != winter()) {
+            frost = winter();
+            mc.worldRenderer.reload();
+        }
+        boolean grass = Config.on("removals") && Config.on("rm_grass");
+        if (mc.world != null && grass != noGrass) {
+            noGrass = grass;
+            mc.worldRenderer.reload();
+        }
+        if (!Config.on("removals")) return;
+        // слепоту убираем только в одиночной игре
+        if (Config.on("rm_blind") && mc.player != null && mc.isInSingleplayer())
+            mc.player.removeStatusEffect(net.minecraft.entity.effect.StatusEffects.BLINDNESS);
+        var o = mc.options;
+        if (Config.on("rm_shake")) { o.getDamageTiltStrength().setValue(0.0); o.getBobView().setValue(false); }
+        if (Config.on("rm_dark")) o.getDarknessEffectScale().setValue(0.0);
+        if (Config.on("rm_nausea")) o.getDistortionEffectScale().setValue(0.0);
+    }
+
     public static boolean winter() { return Config.on("castom"); }
 
     public static boolean hotbar(DrawContext ctx) {

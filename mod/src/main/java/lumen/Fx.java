@@ -95,13 +95,6 @@ final class Fx {
                 long[] times = {6000, 12500, 18000, 23200};
                 world.getLevelProperties().setTimeOfDay(times[Config.num("worldTime", 1, 0, 3)]);
             }
-            if (Config.on("atmo")) {
-                ParticleEffect[] kinds = {ParticleTypes.SNOWFLAKE, ParticleTypes.FIREFLY, ParticleTypes.END_ROD, ParticleTypes.WHITE_ASH};
-                ParticleEffect kind = kinds[Config.num("atmoType", 0, 0, 3)];
-                for (int i = 0; i < Config.num("atmoCount", 3, 1, 10); i++)
-                    world.addParticleClient(kind, feet.x + rnd.nextDouble() * 20 - 10, feet.y + rnd.nextDouble() * 6,
-                            feet.z + rnd.nextDouble() * 20 - 10, 0, -0.01, 0);
-            }
         }
         while (!jumpStart.isEmpty() && ticks - jumpStart.get(0) > Config.num("jumpTime", 18, 8, 60)) {
             jumpStart.remove(0);
@@ -119,6 +112,7 @@ final class Fx {
         float delta = ctx.tickCounter().getTickProgress(false);
         for (Effect e : list) draw(e, e.age + delta);
         Winter.render(ticks + delta);
+        atmosphere(ticks + delta);
         extras(delta);
         trajectory(delta);
         if (target != null && Config.on("esp")) esp(target.getLerpedPos(delta), ticks + delta);
@@ -434,6 +428,22 @@ final class Fx {
             v = v.multiply(0.99).add(0, -gravity, 0);
         }
     }
+
+    private static void atmosphere(double time) {
+        if (!Config.on("atmo")) return;
+        int shape = Config.num("atmoShape", 1, 0, 3), count = Config.num("atmoNum", 60, 10, 250);
+        double span = 2.0 * Config.num("atmoRadius", 20, 5, 250), size = 0.1 * Config.scale("atmoSize");
+        int c = Config.colorOf("atmoColor");
+        for (int i = 0; i < count; i++) {
+            double x = around((i * 0.754877) % 1 * span + Math.sin(time * 0.02 + i) - cam.x, span);
+            double z = around((i * 0.569840) % 1 * span + Math.cos(time * 0.017 + i) - cam.z, span);
+            double y = around((i * 0.381966) % 1 * 20 - time * 0.03 - cam.y, 20);
+            if (x * x + y * y + z * z < 4) continue;
+            particle(cam.add(x, y, z), shape, size, c, 0.9);
+        }
+    }
+
+    private static double around(double v, double span) { return ((v % span) + span) % span - span / 2; }
 
     private static void extras(float delta) {
         var mc = MinecraftClient.getInstance();

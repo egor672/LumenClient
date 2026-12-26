@@ -91,13 +91,27 @@ public final class Extra {
         if (Config.on("count"))
             panel(ctx, "count", w - 130, 100, count.entrySet().stream().map(e -> e.getKey() + ": " + e.getValue()).toList(), 0xFFFFFFFF);
         if (Config.on("alert")) {
-            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-                ItemStack s = mc.player.getEquippedStack(slot);
-                if (!s.isDamageable() || s.getDamage() < s.getMaxDamage() * 0.85) continue;
-                String text = "Броня скоро сломается!";
-                Ui.text(ctx, text, (w - Ui.width(text)) / 2, h / 2 - 40, 0xFFFF5566);
-                break;
+            var lines = new ArrayList<String>();
+            String[] names = {"ШЛЕМ", "НАГРУДНИК", "ШТАНЫ", "БОТИНКИ"};
+            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+            int row = 0;
+            for (int i = 0; i < 4; i++) {
+                ItemStack s = mc.player.getEquippedStack(slots[i]);
+                if (!s.isDamageable()) continue;
+                int hp = s.getMaxDamage() - s.getDamage(), percent = hp * 100 / s.getMaxDamage();
+                lines.add(names[i] + "  " + hp + " HP  " + percent + "%");
+                if (percent > Config.num("alertAt", 20, 5, 60)) continue;
+                // крупная тёмно-красная надпись, мигает
+                String text = "БРАТАН, " + names[i] + " " + hp + " HP!";
+                var m = ctx.getMatrices();
+                m.pushMatrix();
+                m.translate(w / 2f, h / 2f - 60 - row++ * 20);
+                m.scale(1.8f, 1.8f);
+                int red = now / 300 % 2 == 0 ? 0xFFD00010 : 0xFF8B0000;
+                for (int dx = 0; dx <= 1; dx++) Ui.text(ctx, text, -Ui.width(text) / 2 + dx, 0, red);
+                m.popMatrix();
             }
+            panel(ctx, "armorhp", 4, h / 2 + 40, lines, 0xFFFFFFFF);
         }
         if (Config.on("session")) {
             long sec = (now - start) / 1000;
@@ -108,7 +122,7 @@ public final class Extra {
         if (Config.on("bindlist")) {
             var lines = new ArrayList<String>();
             for (String f : Menu.features())
-                if (!Hooks.keyName(f).isEmpty()) lines.add(Menu.title(f) + "  [" + Hooks.keyName(f) + "]");
+                if (!f.startsWith("i_") && Config.on(f) && !Hooks.keyName(f).isEmpty()) lines.add(Menu.title(f) + "  [" + Hooks.keyName(f) + "]");
             panel(ctx, "binds", w - 130, 160, lines, accent);
         }
         notes.removeIf(n -> now - n.at > 2000);

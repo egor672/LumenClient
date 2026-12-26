@@ -46,11 +46,21 @@ public class LumenHud implements ClientModInitializer {
             return false;
         });
         ChatHelp.register();
+        Discord.start();
+        net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.ALLOW_CHAT.register(message -> {
+            if (!message.startsWith(".ds ")) return true;
+            Config.setStr("discord", message.substring(4).trim());
+            Discord.start();
+            var player = MinecraftClient.getInstance().player;
+            if (player != null) player.sendMessage(Ui.font("Discord ID сохранён"), false);
+            return false;
+        });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new Menu());
             if (mc.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen) mc.setScreen(new MainMenu());
             Hooks.tickBinds(mc);
             Hooks.tickMovement(mc);
+            Hooks.tickVisuals(mc);
             KillEffects.tick(mc);
             Screen2.tick(mc);
             Extra.tick(mc);

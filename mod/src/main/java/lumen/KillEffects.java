@@ -83,11 +83,6 @@ final class KillEffects {
             if (d.age % 2 == 0) burst(world, ParticleTypes.SMOKE, d.from.lerp(d.to, (double) d.age / FLIGHT), 1, 0);
         }
 
-        if (Config.on("leaves") && mc.player != null && R.nextInt(22) < Config.num("leafCount", 2, 1, 10)) {
-            world.addParticleClient(ParticleTypes.CHERRY_LEAVES,
-                    mc.player.getX() + R.nextDouble() * 16 - 8, mc.player.getY() + 3 + R.nextDouble() * 3,
-                    mc.player.getZ() + R.nextDouble() * 16 - 8, 0, 0, 0);
-        }
     }
 
     private static boolean allowed(LivingEntity e) {
