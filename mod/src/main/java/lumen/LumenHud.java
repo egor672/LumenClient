@@ -49,6 +49,7 @@ public class LumenHud implements ClientModInitializer {
             while (open.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new Menu());
             if (mc.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen) mc.setScreen(new MainMenu());
             Hooks.tickBinds(mc);
+            Hooks.tickMovement(mc);
             KillEffects.tick(mc);
             Screen2.tick(mc);
         });
@@ -73,11 +74,15 @@ public class LumenHud implements ClientModInitializer {
             ctx.drawCenteredTextWithShadow(mc.textRenderer, String.format("%.1f с", Fx.flight),
                     ctx.getScaledWindowWidth() / 2, ctx.getScaledWindowHeight() / 2 + 12, 0xFFFFFFFF);
         }
-        if (Config.on("sat") && !mc.player.getAbilities().creativeMode) {
-            int x = ctx.getScaledWindowWidth() / 2 + 10, y = ctx.getScaledWindowHeight() - 42;
+        if (Config.on("sat") && !mc.player.getAbilities().creativeMode && !mc.player.isSpectator()) {
+            // второй ряд «еды» показывает насыщение
+            int right = ctx.getScaledWindowWidth() / 2 + 91;
+            int y = ctx.getScaledWindowHeight() - (mc.player.getAir() < mc.player.getMaxAir() ? 59 : 49);
             float level = mc.player.getHungerManager().getSaturationLevel();
-            ctx.fill(x, y, x + 81, y + 2, 0x80000000);
-            ctx.fill(x + 81 - (int) (81 * level / 20), y, x + 81, y + 2, 0xFFFFD83D);
+            for (int i = 0; i < 10 && level > i * 2; i++) {
+                String icon = level >= i * 2 + 2 ? "hud/food_full" : "hud/food_half";
+                ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla(icon), right - i * 8 - 9, y, 9, 9, 0xFFFFD83D);
+            }
         }
         if (!Config.on("hud")) return;
 

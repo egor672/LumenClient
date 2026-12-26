@@ -11,7 +11,7 @@ class Menu extends Screen {
         {{"Santa Hat", "hat"}, {"Cosmetics", "cosm"}, {"Block Overlay", "block"}, {"ESP", "info"}, {"Crosshair", "cross"}},
         {{"Shulker Viewer", "shulker"}, {"Saturation", "sat"}, {"Trajectory", "traj"}, {"Keystrokes", "keys"}, {"Clock", "clock"}},
         {{"Castom", "castom"}, {"HUD", "hud"}, {"Dark Hotbar", "darkhud"}, {"Dark Tab", "darktab"}, {"Gui", "gui"}, {"Custom World", "world"}, {"Atmosphere", "atmo"}, {"Leaves", "leaves"}, {"Sounds", "sounds"}},
-        {{"Trails", "trails"}, {"Jump Circles", "jumps"}},
+        {{"Trails", "trails"}, {"Jump Circles", "jumps"}, {"Sprint", "sprint"}, {"Inventory Walk", "invwalk"}},
         {{"Дезка", "i_dez"}, {"Пласт", "i_plast"}, {"Божка", "i_bozhka"}, {"Трапка", "i_trap"}, {"Святая вода", "i_holy"}, {"Радиация", "i_rad"}, {"Явная пыль", "i_dust"}, {"Смерч", "i_fire"}, {"Заморозка", "i_ice"}, {"Хлопушка", "i_pop"}}
     };
     private static final java.util.Map<String, String> HELP = java.util.Map.ofEntries(
@@ -35,6 +35,8 @@ class Menu extends Screen {
             java.util.Map.entry("i_fire", "Смерч из хотбара: нажми и выбери клавишу"),
             java.util.Map.entry("i_ice", "Заморозка из хотбара: нажми и выбери клавишу"),
             java.util.Map.entry("i_pop", "Хлопушка из хотбара: нажми и выбери клавишу"),
+            java.util.Map.entry("sprint", "Идёшь и сразу бежишь"),
+            java.util.Map.entry("invwalk", "Ходить с открытым меню (с инвентарём только в одиночной)"),
             java.util.Map.entry("kill", "Эффект после убийства: кровь, шахед, молния, душа"),
             java.util.Map.entry("esp", "Значок на том, кого ты бьёшь"),
             java.util.Map.entry("hits", "Частицы при ударе"),
@@ -81,7 +83,7 @@ class Menu extends Screen {
             case "castom" -> new Row[]{n("Снегопад", "snowFall", 3, 1, 10, 1), n("Радиус снега", "snowRadius", 16, 8, 28, 4)};
             case "777", "hitsound", "keys", "clock" -> new Row[0];
             case "cross" -> new Row[]{c("Вид", "crossType", 0, "Точка", "Крест", "Круг"), k("crossColor")};
-            case "darkhud", "darktab", "bright" -> new Row[0];
+            case "sprint", "invwalk", "darkhud", "darktab", "bright" -> new Row[0];
             case "totem" -> new Row[]{k("totemColor")};
             case "cosm" -> new Row[]{new Row('G', "", "", 0, 0, 0, 0, new String[]{"Крылья:c_wings", "Нимб:c_halo",
                     "Рога:c_horns", "Ушки:c_ears", "Аура:c_aura", "Хвост:c_tail"}),
@@ -153,7 +155,7 @@ class Menu extends Screen {
         var m = ctx.getMatrices();
         m.pushMatrix();
         m.scale(zoom(), zoom());
-        String tip = "Lumen v22   |   колёсико мыши по функции = бинд";
+        String tip = "Lumen v23   |   колёсико мыши по функции = бинд";
         int tx = themeX();
         Ui.round(ctx, tx, 40, 92, 26 + (THEMES.length + 1) * 18, 6, Ui.PANEL);
         Ui.text(ctx, "Темы", tx + 8, 46, 0xFFFFFFFF);

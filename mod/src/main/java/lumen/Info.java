@@ -11,14 +11,10 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.passive.AnimalEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.item.ItemDisplayContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
 
 /** Карточка над тем, на кого смотришь. Сквозь стены и на невидимых не показывается. */
 final class Info {
@@ -26,19 +22,24 @@ final class Info {
         var mc = MinecraftClient.getInstance();
         if (!Config.on("info") || mc.player == null || ctx.consumers() == null) return;
         float delta = ctx.tickCounter().getTickProgress(false);
-        Vec3d start = mc.player.getCameraPosVec(delta), look = mc.player.getRotationVec(delta);
-        Vec3d end = start.add(look.multiply(32));
-        var wall = mc.world.raycast(new RaycastContext(start, end,
-                RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, mc.player));
-        if (wall.getType() != HitResult.Type.MISS) end = wall.getPos();
-        EntityHitResult hit = ProjectileUtil.raycast(mc.player, start, end,
-                mc.player.getBoundingBox().stretch(end.subtract(start)).expand(1),
-                Info::wanted, start.squaredDistanceTo(end));
-        if (hit == null || !(hit.getEntity() instanceof LivingEntity e)) return;
+        for (Entity entity : mc.world.getEntities()) {
+            if (entity instanceof LivingEntity e && shown(e)) card(ctx, e, delta);
+        }
+    }
 
+    /** Для кого рисуется карточка: в пределах 64 блоков, не невидимка и не за стеной. */
+    static boolean shown(LivingEntity e) {
+        var mc = MinecraftClient.getInstance();
+        return Config.on("info") && mc.player != null && e != mc.player && wanted(e) && !e.isSneaking()
+                && mc.player.squaredDistanceTo(e) < 64 * 64 && mc.player.canSee(e);
+    }
+
+    private static void card(WorldRenderContext ctx, LivingEntity e, float delta) {
+        var mc = MinecraftClient.getInstance();
         var camera = ctx.camera();
-        Vec3d at = e.getLerpedPos(delta).add(0, e.getHeight() + 0.75, 0).subtract(camera.getPos());
-        float scale = (float) Config.scale("infoSize");
+        Vec3d at = e.getLerpedPos(delta).add(0, e.getHeight() + 0.55, 0).subtract(camera.getPos());
+        // вдали карточка растёт, чтобы её было видно
+        float scale = (float) (Config.scale("infoSize") * Math.max(1, at.length() / 9));
         var matrices = ctx.matrixStack();
         matrices.push();
         matrices.translate(at.x, at.y, at.z);

@@ -10,6 +10,32 @@ import org.lwjgl.glfw.GLFW;
 public final class Hooks {
     private static final java.util.Set<String> held = new java.util.HashSet<>();
 
+    public static boolean hideLabel(net.minecraft.entity.LivingEntity e) { return Info.shown(e); }
+
+    private static boolean sprinting;
+
+    static void tickMovement(MinecraftClient mc) {
+        if (mc.player == null) return;
+        var o = mc.options;
+        // ходьба с открытым меню; с инвентарём только в одиночной игре
+        boolean free = mc.currentScreen instanceof Menu || (mc.isInSingleplayer()
+                && mc.currentScreen instanceof net.minecraft.client.gui.screen.ingame.InventoryScreen);
+        if (free && Config.on("invwalk")) {
+            for (var key : new net.minecraft.client.option.KeyBinding[]{o.forwardKey, o.backKey, o.leftKey, o.rightKey,
+                    o.jumpKey, o.sprintKey}) {
+                int code = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(key).getCode();
+                if (code > 31) key.setPressed(GLFW.glfwGetKey(mc.getWindow().getHandle(), code) == GLFW.GLFW_PRESS);
+            }
+        }
+        if (Config.on("sprint") && o.forwardKey.isPressed()) {
+            o.sprintKey.setPressed(true);
+            sprinting = true;
+        } else if (sprinting) {
+            o.sprintKey.setPressed(false);
+            sprinting = false;
+        }
+    }
+
     public static boolean winter() { return Config.on("castom"); }
 
     public static boolean hotbar(DrawContext ctx) {
