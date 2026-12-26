@@ -1,1 +1,2 @@
-{"required": true, "package": "lumen.mixin", "compatibilityLevel": "JAVA_21", "client": ["SessionAccessor"], "injectors": {"defaultRequire": 1}}
+{"required": false, "package": "lumen.mixin", "compatibilityLevel": "JAVA_21",
+ "client": ["SessionAccessor", "SkyMixin", "FogMixin", "HotbarMixin", "TabMixin"], "injectors": {"defaultRequire": 0}}

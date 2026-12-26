@@ -14,7 +14,7 @@ final class Config {
         if (!Files.exists(FILE)) return;
         try (Reader r = Files.newBufferedReader(FILE)) { P.load(r); } catch (IOException ignored) {}
     }
-    private static final java.util.Set<String> OFF = java.util.Set.of("bright", "c_halo", "c_horns", "c_ears", "c_aura", "c_tail", "block", "world", "atmo", "cosm", "castom", "hitsound", "keys", "cross", "clock");
+    private static final java.util.Set<String> OFF = java.util.Set.of("i_dez", "i_plast", "i_bozhka", "i_trap", "i_holy", "i_rad", "i_dust", "i_fire", "i_ice", "i_pop", "bright", "c_halo", "c_horns", "c_ears", "c_aura", "c_tail", "block", "world", "atmo", "cosm", "castom", "hitsound", "keys", "cross", "clock");
     static boolean on(String key) { return Boolean.parseBoolean(P.getProperty(key, String.valueOf(!OFF.contains(key)))); }
     static void toggle(String key) { P.setProperty(key, String.valueOf(!on(key))); save(); }
     static int mode() {

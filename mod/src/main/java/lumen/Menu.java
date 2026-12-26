@@ -5,13 +5,14 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 class Menu extends Screen {
-    private static final String[] COLUMNS = {"Combat", "Visual", "Player", "Render", "Movement"};
+    private static final String[] COLUMNS = {"Combat", "Visual", "Player", "Render", "Movement", "Items"};
     private static final String[][][] ITEMS = {
         {{"Kill Effect", "kill"}, {"Target ESP", "esp"}, {"Hit Particles", "hits"}, {"Totem Effect", "totem"}, {"777", "777"}, {"Hit Sound", "hitsound"}},
         {{"Santa Hat", "hat"}, {"Cosmetics", "cosm"}, {"Block Overlay", "block"}, {"ESP", "info"}, {"Crosshair", "cross"}},
         {{"Shulker Viewer", "shulker"}, {"Saturation", "sat"}, {"Trajectory", "traj"}, {"Keystrokes", "keys"}, {"Clock", "clock"}},
-        {{"Castom", "castom"}, {"HUD", "hud"}, {"Gui", "gui"}, {"Custom World", "world"}, {"Atmosphere", "atmo"}, {"Leaves", "leaves"}, {"Sounds", "sounds"}},
-        {{"Trails", "trails"}, {"Jump Circles", "jumps"}}
+        {{"Castom", "castom"}, {"HUD", "hud"}, {"Dark Hotbar", "darkhud"}, {"Dark Tab", "darktab"}, {"Gui", "gui"}, {"Custom World", "world"}, {"Atmosphere", "atmo"}, {"Leaves", "leaves"}, {"Sounds", "sounds"}},
+        {{"Trails", "trails"}, {"Jump Circles", "jumps"}},
+        {{"Дезка", "i_dez"}, {"Пласт", "i_plast"}, {"Божка", "i_bozhka"}, {"Трапка", "i_trap"}, {"Святая вода", "i_holy"}, {"Радиация", "i_rad"}, {"Явная пыль", "i_dust"}, {"Смерч", "i_fire"}, {"Заморозка", "i_ice"}, {"Хлопушка", "i_pop"}}
     };
     private static final java.util.Map<String, String> HELP = java.util.Map.ofEntries(
             java.util.Map.entry("info", "Ник, HP и вещи того, на кого смотришь"),
@@ -22,6 +23,18 @@ class Menu extends Screen {
             java.util.Map.entry("keys", "Нажатые клавиши и клики в секунду"),
             java.util.Map.entry("clock", "Время и сторона света"),
             java.util.Map.entry("bright", "Ночью и в пещерах светло"),
+            java.util.Map.entry("darkhud", "Тёмный хотбар"),
+            java.util.Map.entry("darktab", "Тёмный список игроков на Tab"),
+            java.util.Map.entry("i_dez", "Дезка из хотбара: нажми и выбери клавишу"),
+            java.util.Map.entry("i_plast", "Пласт из хотбара: нажми и выбери клавишу"),
+            java.util.Map.entry("i_bozhka", "Божка из хотбара: нажми и выбери клавишу"),
+            java.util.Map.entry("i_trap", "Трапка из хотбара: нажми и выбери клавишу"),
+            java.util.Map.entry("i_holy", "Святая вода из хотбара: нажми и выбери клавишу"),
+            java.util.Map.entry("i_rad", "Радиация из хотбара: нажми и выбери клавишу"),
+            java.util.Map.entry("i_dust", "Явная пыль из хотбара: нажми и выбери клавишу"),
+            java.util.Map.entry("i_fire", "Смерч из хотбара: нажми и выбери клавишу"),
+            java.util.Map.entry("i_ice", "Заморозка из хотбара: нажми и выбери клавишу"),
+            java.util.Map.entry("i_pop", "Хлопушка из хотбара: нажми и выбери клавишу"),
             java.util.Map.entry("kill", "Эффект после убийства: кровь, шахед, молния, душа"),
             java.util.Map.entry("esp", "Значок на том, кого ты бьёшь"),
             java.util.Map.entry("hits", "Частицы при ударе"),
@@ -68,6 +81,7 @@ class Menu extends Screen {
             case "castom" -> new Row[]{n("Снегопад", "snowFall", 3, 1, 10, 1), n("Радиус снега", "snowRadius", 16, 8, 28, 4)};
             case "777", "hitsound", "keys", "clock" -> new Row[0];
             case "cross" -> new Row[]{c("Вид", "crossType", 0, "Точка", "Крест", "Круг"), k("crossColor")};
+            case "darkhud", "darktab", "bright" -> new Row[0];
             case "totem" -> new Row[]{k("totemColor")};
             case "cosm" -> new Row[]{new Row('G', "", "", 0, 0, 0, 0, new String[]{"Крылья:c_wings", "Нимб:c_halo",
                     "Рога:c_horns", "Ушки:c_ears", "Аура:c_aura", "Хвост:c_tail"}),
@@ -85,17 +99,34 @@ class Menu extends Screen {
             0xFFD9364C, 0xFFE9B732, 0xFF8FD8F5, 0xFFEDEDF2};
     private String popup, popupTitle;
     private boolean custom;
+    private String binding;
+
+    static java.util.List<String> features() {
+        var all = new java.util.ArrayList<String>();
+        for (var column : ITEMS) for (var item : column) all.add(item[1]);
+        return all;
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (binding == null) return super.keyPressed(key, scan, mods);
+        boolean remove = key == 256 || key == 261;
+        Config.set("bind_" + binding, remove ? -1 : key);
+        // Esc только убирает бинд и не закрывает меню
+        binding = null;
+        return true;
+    }
 
     Menu() { super(Text.literal("Lumen")); }
 
     @Override public boolean shouldPause() { return false; }
 
     // меню рисуется в своём масштабе, чтобы влезть на любой экран
-    private float zoom() { return Math.min(1f, Math.min(width / 590f, height / 270f)); }
+    private float zoom() { return Math.min(1f, Math.min(width / 680f, height / 270f)); }
     private int vw() { return (int) (width / zoom()); }
     private int vh() { return (int) (height / zoom()); }
-    private int left(int column) { return vw() / 2 - 192 + column * 96; }
-    private int themeX() { return vw() / 2 - 288; }
+    private int left(int column) { return vw() / 2 - 240 + column * 96; }
+    private int themeX() { return vw() / 2 - 336; }
     private int popX() { return vw() / 2 - 100; }
     private int popY() { return Math.max(20, vh() / 2 - 90); }
     private static int rowHeight(Row r) { return r.type() == 'G' ? (r.options().length + 2) / 3 * 19 : 19; }
@@ -122,7 +153,7 @@ class Menu extends Screen {
         var m = ctx.getMatrices();
         m.pushMatrix();
         m.scale(zoom(), zoom());
-        String tip = "Lumen v19";
+        String tip = "Lumen v22   |   колёсико мыши по функции = бинд";
         int tx = themeX();
         Ui.round(ctx, tx, 40, 92, 26 + (THEMES.length + 1) * 18, 6, Ui.PANEL);
         Ui.text(ctx, "Темы", tx + 8, 46, 0xFFFFFFFF);
@@ -140,7 +171,8 @@ class Menu extends Screen {
                 int y = 60 + i * 18;
                 boolean on = Config.on(ITEMS[c][i][1]);
                 item(ctx, x + 4, y, 84, ITEMS[c][i][0], on, mx, my);
-                Ui.text(ctx, ">", x + 79, y + 4, on ? Ui.on(Config.color()) : Ui.DIM);
+                String mark = ITEMS[c][i][1].equals(binding) ? "..." : Hooks.keyName(ITEMS[c][i][1]);
+                Ui.text(ctx, mark.isEmpty() ? ">" : mark, x + 85 - Ui.width(mark.isEmpty() ? ">" : mark), y + 4, on ? Ui.on(Config.color()) : Ui.DIM);
                 if (popup == null && inside(mx, my, x + 4, y, 84, 17)) tip = HELP.get(ITEMS[c][i][1]);
             }
         }
@@ -193,6 +225,11 @@ class Menu extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         double mx = mouseX / zoom(), my = mouseY / zoom();
+        if (binding != null) {
+            Config.set("bind_" + binding, 1000 + button);
+            binding = null;
+            return true;
+        }
         if (popup != null) {
             Row[] rows = rows(popup);
             int x = popX(), y = popY();
@@ -223,6 +260,10 @@ class Menu extends Screen {
         for (int c = 0; c < COLUMNS.length; c++) {
             for (int i = 0; i < ITEMS[c].length; i++) {
                 if (!inside(mx, my, left(c) + 4, 60 + i * 18, 84, 17)) continue;
+                if (button == 2 || ITEMS[c][i][1].startsWith("i_")) {
+                    binding = ITEMS[c][i][1];
+                    return true;
+                }
                 if (button == 1 || mx >= left(c) + 76) {
                     popup = ITEMS[c][i][1];
                     popupTitle = ITEMS[c][i][0];

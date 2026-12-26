@@ -19,6 +19,7 @@ class MainMenu extends Screen {
     private boolean accounts;
     private TextFieldWidget field;
     private String error = "";
+    private String picked = "";
 
     MainMenu() { super(Text.literal("Lumen")); }
 
@@ -28,7 +29,7 @@ class MainMenu extends Screen {
     protected void init() {
         if (original == null) original = client.getSession();
         if (!accounts) return;
-        field = new TextFieldWidget(textRenderer, width / 2 - 60, height / 2 - 34, 90, 16, Text.literal("Ник"));
+        field = new TextFieldWidget(textRenderer, width / 2 - 24, height / 2 - 40, 118, 16, Text.literal("Ник"));
         field.setMaxLength(16);
         addDrawableChild(field);
         setInitialFocus(field);
@@ -42,10 +43,14 @@ class MainMenu extends Screen {
     @Override
     public void renderBackground(DrawContext ctx, int mx, int my, float delta) {
         // картинка заполняет весь экран без искажения
-        int w = Math.max(width, height * 1280 / 718 + 1), h = w * 718 / 1280 + 1;
+        int w = Math.max(width, height * 1920 / 1080 + 1), h = w * 1080 / 1920 + 1;
         ctx.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of("lumen", "menu.png"),
                 (width - w) / 2, (height - h) / 2, 0, 0, w, h, w, h);
-        if (accounts) Ui.round(ctx, width / 2 - 70, height / 2 - 58, 140, 66 + list().size() * 18 + 20, 8, 0xF00C0C10);
+        if (accounts) {
+            // слева список аккаунтов, справа ввод и кнопки
+            Ui.round(ctx, width / 2 - 132, height / 2 - 62, 96, 134, 8, 0xF00C0C10);
+            Ui.round(ctx, width / 2 - 30, height / 2 - 62, 130, 134, 8, 0xF00C0C10);
+        }
     }
 
     private void button(DrawContext ctx, int x, int y, int w, String text, int mx, int my) {
@@ -65,17 +70,20 @@ class MainMenu extends Screen {
             button(ctx, cx - 50, cy + 20, 100, "Сетевая игра", mx, my);
             button(ctx, cx - 50, cy + 40, 100, "Сменить аккаунт", mx, my);
         } else {
-            Ui.text(ctx, "Ник: " + client.getSession().getUsername(), cx - 60, cy - 50, 0xFFFFFFFF);
-            button(ctx, cx + 34, cy - 34, 26, "+", mx, my);
-            int y = cy - 10;
+            Ui.text(ctx, "Аккаунты", cx - 124, cy - 56, 0xFFFFFFFF);
+            int y = cy - 42;
             for (String name : list()) {
-                button(ctx, cx - 60, y, 100, name, mx, my);
-                button(ctx, cx + 44, y, 16, "x", mx, my);
-                y += 18;
+                if (name.equals(picked)) Ui.round(ctx, cx - 129, y - 1, 90, 18, 8, Config.color());
+                button(ctx, cx - 128, y, 88, name, mx, my);
+                y += 20;
             }
-            button(ctx, cx - 60, y, 58, "Мой ник", mx, my);
-            button(ctx, cx + 2, y, 58, "Назад", mx, my);
-            if (!error.isEmpty()) Ui.text(ctx, error, cx - Ui.width(error) / 2, y + 30, 0xFFFF6677);
+            Ui.text(ctx, "Сейчас: " + client.getSession().getUsername(), cx - 24, cy - 56, 0xFFFFFFFF);
+            button(ctx, cx - 24, cy - 20, 118, "Добавить аккаунт", mx, my);
+            button(ctx, cx - 24, cy, 118, "Войти в выбранный", mx, my);
+            button(ctx, cx - 24, cy + 18, 118, "Удалить", mx, my);
+            button(ctx, cx - 24, cy + 36, 57, "Мой ник", mx, my);
+            button(ctx, cx + 37, cy + 36, 57, "Назад", mx, my);
+            if (!error.isEmpty()) Ui.text(ctx, error, cx - 24, cy + 58, 0xFFFF6677);
         }
     }
 
@@ -95,33 +103,34 @@ class MainMenu extends Screen {
             return true;
         }
         List<String> names = list();
-        if (in(mx, my, cx + 34, cy - 34, 26)) {
+        int y = cy - 42;
+        for (String name : names) {
+            if (in(mx, my, cx - 128, y, 88)) { picked = name; error = ""; return true; }
+            y += 20;
+        }
+        if (in(mx, my, cx - 24, cy - 20, 118)) {
             String name = field.getText().trim();
             if (!name.matches("[A-Za-z0-9_]{3,16}")) error = "3-16 букв, цифр или _";
-            else if (!names.contains(name) && names.size() < 5) {
-                names.add(name);
+            else if (names.size() >= 5) error = "Максимум 5 аккаунтов";
+            else {
+                if (!names.contains(name)) names.add(name);
                 Config.setStr("accounts", String.join(",", names));
+                picked = name;
                 field.setText("");
                 error = "";
             }
-            return true;
-        }
-        int y = cy - 10;
-        for (String name : names) {
-            if (in(mx, my, cx - 60, y, 100)) {
-                UUID id = UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8));
-                use(new Session(name, id, "0", Optional.empty(), Optional.empty(), Session.AccountType.LEGACY));
-                return true;
+        } else if (in(mx, my, cx - 24, cy, 118)) {
+            if (!names.contains(picked)) error = "Сначала выбери слева";
+            else {
+                UUID id = UUID.nameUUIDFromBytes(("OfflinePlayer:" + picked).getBytes(StandardCharsets.UTF_8));
+                use(new Session(picked, id, "0", Optional.empty(), Optional.empty(), Session.AccountType.LEGACY));
+                error = "";
             }
-            if (in(mx, my, cx + 44, y, 16)) {
-                names.remove(name);
-                Config.setStr("accounts", String.join(",", names));
-                return true;
-            }
-            y += 18;
-        }
-        if (in(mx, my, cx - 60, y, 58)) use(original);
-        else if (in(mx, my, cx + 2, y, 58)) { accounts = false; error = ""; clearAndInit(); }
+        } else if (in(mx, my, cx - 24, cy + 18, 118)) {
+            names.remove(picked);
+            Config.setStr("accounts", String.join(",", names));
+        } else if (in(mx, my, cx - 24, cy + 36, 57)) use(original);
+        else if (in(mx, my, cx + 37, cy + 36, 57)) { accounts = false; error = ""; clearAndInit(); }
         else return super.mouseClicked(mx, my, b);
         return true;
     }

@@ -48,6 +48,7 @@ public class LumenHud implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new Menu());
             if (mc.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen) mc.setScreen(new MainMenu());
+            Hooks.tickBinds(mc);
             KillEffects.tick(mc);
             Screen2.tick(mc);
         });
