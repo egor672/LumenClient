@@ -82,6 +82,8 @@ final class Config {
         } catch (IOException e) { return "Ошибка: " + e.getMessage(); }
         return "Команды: .cfg save имя, .cfg load имя, .cfg dir, .cfg clear";
     }
+    static String str(String key) { return P.getProperty(key, ""); }
+    static void setStr(String key, String value) { P.setProperty(key, value); save(); }
     static int color() {
         try { return 0xFF000000 | Integer.parseInt(P.getProperty("color", "10185983")); }
         catch (NumberFormatException e) { return 0xFF9B6CFF; }

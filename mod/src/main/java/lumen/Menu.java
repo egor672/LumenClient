@@ -155,7 +155,7 @@ class Menu extends Screen {
         var m = ctx.getMatrices();
         m.pushMatrix();
         m.scale(zoom(), zoom());
-        String tip = "Lumen v26   |   колёсико мыши по функции = бинд";
+        String tip = "Lumen v27   |   колёсико мыши по функции = бинд";
         int tx = themeX();
         Ui.round(ctx, tx, 40, 92, 26 + (THEMES.length + 1) * 18, 6, Ui.PANEL);
         Ui.text(ctx, "Темы", tx + 8, 46, 0xFFFFFFFF);
