@@ -8,7 +8,7 @@ class Menu extends Screen {
     private static final String[] COLUMNS = {"Combat", "Visual", "Player", "Render", "Movement", "Items", "Extra"};
     private static final String[][][] ITEMS = {
         {{"Kill Effect", "kill"}, {"Target ESP", "esp"}, {"Hit Particles", "hits"}, {"Totem Effect", "totem"}, {"777", "777"}, {"Hit Sound", "hitsound"}, {"Firework", "firework"}},
-        {{"Santa Hat", "hat"}, {"Cosmetics", "cosm"}, {"Block Overlay", "block"}, {"Name Tags", "info"}, {"Crosshair", "cross"}},
+        {{"Santa Hat", "hat"}, {"Cosmetics", "cosm"}, {"Block Overlay", "block"}, {"Name Tags", "info"}, {"Array List", "arraylist"}, {"Crosshair", "cross"}},
         {{"Shulker Viewer", "shulker"}, {"Saturation", "sat"}, {"Trajectory", "traj"}, {"Keystrokes", "keys"}, {"Clock", "clock"}},
         {{"Castom", "castom"}, {"HUD", "hud"}, {"Dark Hotbar", "darkhud"}, {"Dark Tab", "darktab"}, {"Gui", "gui"}, {"Custom World", "world"}, {"Atmosphere", "atmo"}, {"Removals", "removals"}, {"Sounds", "sounds"}},
         {{"Trails", "trails"}, {"Jump Circles", "jumps"}, {"Sprint", "sprint"}, {"Inventory Walk", "invwalk"}},
@@ -50,6 +50,7 @@ class Menu extends Screen {
             java.util.Map.entry("rainbow", "Цвет клиента переливается"),
             java.util.Map.entry("firework", "Салют после убийства"),
             java.util.Map.entry("removals", "Убирает тряску, огонь на экране, тьму и тошноту"),
+            java.util.Map.entry("arraylist", "Список включённых функций справа вверху"),
             java.util.Map.entry("kill", "Эффект после убийства: кровь, шахед, молния, душа"),
             java.util.Map.entry("esp", "Значок на том, кого ты бьёшь"),
             java.util.Map.entry("hits", "Частицы при ударе"),
@@ -96,7 +97,7 @@ class Menu extends Screen {
             case "castom" -> new Row[]{n("Снегопад", "snowFall", 4, 1, 10, 1), n("Радиус снега", "snowRadius", 48, 16, 96, 16), t("Ёлка и подарки", "tree")};
             case "777", "hitsound", "keys", "clock" -> new Row[0];
             case "cross" -> new Row[]{c("Вид", "crossType", 0, "Точка", "Крест", "Круг"), k("crossColor")};
-            case "cooldowns", "count", "session", "bindlist", "notify", "damage", "marker", "zoom", "rainbow", "firework", "sprint", "invwalk", "darkhud", "darktab", "bright" -> new Row[0];
+            case "arraylist", "cooldowns", "count", "session", "bindlist", "notify", "damage", "marker", "zoom", "rainbow", "firework", "sprint", "invwalk", "darkhud", "darktab", "bright" -> new Row[0];
             case "totem" -> new Row[]{k("totemColor")};
             case "cosm" -> new Row[]{new Row('G', "", "", 0, 0, 0, 0, new String[]{"Крылья:c_wings", "Нимб:c_halo",
                     "Рога:c_horns", "Ушки:c_ears", "Аура:c_aura", "Хвост:c_tail"}),
@@ -146,11 +147,11 @@ class Menu extends Screen {
     @Override public boolean shouldPause() { return false; }
 
     // меню рисуется в своём масштабе, чтобы влезть на любой экран
-    private float zoom() { return Math.min(1f, Math.min(width / 780f, height / 270f)); }
+    private float zoom() { return Math.min(1f, Math.min(width / 880f, height / 270f)); }
     private int vw() { return (int) (width / zoom()); }
     private int vh() { return (int) (height / zoom()); }
-    private int left(int column) { return vw() / 2 - 288 + column * 96; }
-    private int themeX() { return vw() / 2 - 384; }
+    private int left(int column) { return vw() / 2 - 336 + column * 96; }
+    private int themeX() { return vw() / 2 - 432; }
     private int popX() { return vw() / 2 - 100; }
     private int popY() { return Math.max(20, vh() / 2 - 90); }
     private static int rowHeight(Row r) { return r.type() == 'G' ? (r.options().length + 2) / 3 * 19 : 19; }
@@ -180,7 +181,7 @@ class Menu extends Screen {
         // меню мягко выезжает снизу при открытии
         double left = 1 - Math.min(1, (System.currentTimeMillis() - opened) / 180.0);
         m.translate(0f, (float) (left * left * 40));
-        String tip = "Lumen v33   |   колёсико мыши по функции = бинд";
+        String tip = "Lumen v35   |   колёсико мыши по функции = бинд";
         int tx = themeX();
         Ui.round(ctx, tx, 40, 92, 26 + (THEMES.length + 1) * 18, 6, Ui.PANEL);
         Ui.text(ctx, "Темы", tx + 8, 46, 0xFFFFFFFF);
@@ -215,6 +216,7 @@ class Menu extends Screen {
                 Ui.round(ctx, knob - 2, y - 1, 5, 10, 2, 0xFFFFFFFF);
             }
         }
+        ArrayHud.render(ctx, vw() - 2, 2);
         if (popup != null) popup(ctx, mx, my);
         m.popMatrix();
     }

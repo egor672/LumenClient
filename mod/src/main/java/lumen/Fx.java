@@ -477,27 +477,58 @@ final class Fx {
         if (Config.on("hat") && !mc.options.getPerspective().isFirstPerson()) santa(feet, delta);
     }
 
+    private static double hatLight = 1;
+
     private static void santa(Vec3d feet, float delta) {
         var player = MinecraftClient.getInstance().player;
-        double yaw = Math.toRadians(player.getYaw(delta)), size = Config.scale("hatSize"), tall = Config.scale("hatTall");
-        int red = Config.colorOr("hatColor", 0xD9202B);
-        Vec3d back = new Vec3d(Math.sin(yaw), 0, -Math.cos(yaw));
-        Vec3d[][] rings = new Vec3d[7][24];
-        Vec3d top = feet;
-        for (int i = 0; i < 7; i++) {
-            double k = i / 6.0, rad = 0.31 * size * (1 - k * 0.9);
-            // конус загибается назад и свисает
-            top = feet.add(0, player.getHeight() - 0.1 + (Math.sin(k * 2.2) * 0.45) * tall, 0).add(back.multiply(k * k * 0.5 * size));
-            for (int j = 0; j < 24; j++)
-                rings[i][j] = top.add(Math.cos(j * Math.PI / 12) * rad, 0, Math.sin(j * Math.PI / 12) * rad);
+        double yaw = Math.toRadians(player.getHeadYaw()), size = 0.85 * Config.scale("hatSize"), tall = 0.85 * Config.scale("hatTall");
+        // темнеет вместе с миром, чтобы не светился
+        var head = net.minecraft.util.math.BlockPos.ofFloored(feet.add(0, player.getHeight(), 0));
+        hatLight = 0.3 + 0.6 * MinecraftClient.getInstance().world.getLightLevel(head) / 15.0;
+        int red = Config.colorOr("hatColor", 0xC8161F);
+        Vec3d right = new Vec3d(-Math.cos(yaw), 0, -Math.sin(yaw));
+        Vec3d base = feet.add(0, player.getHeight() - 0.06, 0);
+        // красный колпак: от головы вверх и плавно заваливается набок
+        int steps = 14, sides = 32;
+        Vec3d[][] ring = new Vec3d[steps + 1][sides];
+        Vec3d tip = base;
+        for (int i = 0; i <= steps; i++) {
+            double k = (double) i / steps, rad = 0.34 * size * Math.pow(1 - k, 0.8) + 0.035;
+            tip = base.add(right.multiply(k * k * 0.55 * size)).add(0, (0.62 * k - 0.34 * k * k * k) * tall * size, 0);
+            for (int j = 0; j < sides; j++) {
+                double a = j * Math.PI * 2 / sides;
+                ring[i][j] = tip.add(Math.cos(a) * rad, 0, Math.sin(a) * rad);
+            }
         }
-        for (int i = 0; i < 6; i++)
-            for (int j = 0; j < 24; j++)
-                quad(color(red, 1), rings[i][j], rings[i][(j + 1) % 24], rings[i + 1][(j + 1) % 24], rings[i + 1][j]);
-        path(rings[0], 0.17 * size, color(0xFFFFFF, 1));
-        path(rings[0], 0.1 * size, color(0xFFFFFF, 1));
-        glow(top, 0.17 * size, color(0xFFFFFF, 1));
-        glow(top, 0.11 * size, color(0xFFFFFF, 1));
+        for (int i = 0; i < steps; i++)
+            for (int j = 0; j < sides; j++)
+                quad(lit(red, j, sides), ring[i][j], ring[i][(j + 1) % sides], ring[i + 1][(j + 1) % sides], ring[i + 1][j]);
+        // толстая меховая кайма
+        double[][] fur = {{0.34, -0.05}, {0.40, -0.02}, {0.415, 0.04}, {0.39, 0.10}, {0.31, 0.12}};
+        for (int i = 0; i < fur.length - 1; i++)
+            for (int j = 0; j < sides; j++) {
+                double a = j * Math.PI * 2 / sides, c = (j + 1) * Math.PI * 2 / sides;
+                double r0 = fur[i][0] * size, r1 = fur[i + 1][0] * size;
+                quad(lit(0xFFFFFF, j, sides),
+                        base.add(Math.cos(a) * r0, fur[i][1], Math.sin(a) * r0), base.add(Math.cos(c) * r0, fur[i][1], Math.sin(c) * r0),
+                        base.add(Math.cos(c) * r1, fur[i + 1][1], Math.sin(c) * r1), base.add(Math.cos(a) * r1, fur[i + 1][1], Math.sin(a) * r1));
+            }
+        // круглый помпон
+        double r = 0.11 * size;
+        for (int i = 0; i < 10; i++)
+            for (int j = 0; j < 16; j++) {
+                double p = Math.PI * i / 10, q = Math.PI * (i + 1) / 10, a = j * Math.PI / 8, c = (j + 1) * Math.PI / 8;
+                quad(lit(0xFFFFFF, j, 16), ball(tip, r, p, a), ball(tip, r, p, c), ball(tip, r, q, c), ball(tip, r, q, a));
+            }
+    }
+
+    private static Vec3d ball(Vec3d center, double r, double down, double around) {
+        return center.add(Math.sin(down) * Math.cos(around) * r, Math.cos(down) * r, Math.sin(down) * Math.sin(around) * r);
+    }
+
+    /** Мягкая тень по кругу, чтобы форма выглядела объёмной. */
+    private static int lit(int rgb, int j, int sides) {
+        return 0xFF000000 | shade(rgb, hatLight * (0.82 + 0.18 * Math.cos(j * Math.PI * 2 / sides - 0.8)));
     }
 
     private static void esp(Vec3d feet, double t) {

@@ -83,6 +83,7 @@ public class LumenHud implements ClientModInitializer {
         }
         Screen2.render(ctx, mc);
         Extra.render(ctx, mc);
+        if (mc.currentScreen == null) ArrayHud.render(ctx, ctx.getScaledWindowWidth() - 2, 2);
         if (Fx.flight >= 0) {
             ctx.drawCenteredTextWithShadow(mc.textRenderer, String.format("%.1f с", Fx.flight),
                     ctx.getScaledWindowWidth() / 2, ctx.getScaledWindowHeight() / 2 + 12, 0xFFFFFFFF);
