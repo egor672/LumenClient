@@ -53,6 +53,7 @@ public class LumenHud implements ClientModInitializer {
             Hooks.tickMovement(mc);
             KillEffects.tick(mc);
             Screen2.tick(mc);
+            Extra.tick(mc);
         });
     }
 
@@ -71,6 +72,7 @@ public class LumenHud implements ClientModInitializer {
             }
         }
         Screen2.render(ctx, mc);
+        Extra.render(ctx, mc);
         if (Fx.flight >= 0) {
             ctx.drawCenteredTextWithShadow(mc.textRenderer, String.format("%.1f с", Fx.flight),
                     ctx.getScaledWindowWidth() / 2, ctx.getScaledWindowHeight() / 2 + 12, 0xFFFFFFFF);

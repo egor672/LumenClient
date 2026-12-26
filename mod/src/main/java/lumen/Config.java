@@ -14,9 +14,9 @@ final class Config {
         if (!Files.exists(FILE)) return;
         try (Reader r = Files.newBufferedReader(FILE)) { P.load(r); } catch (IOException ignored) {}
     }
-    private static final java.util.Set<String> OFF = java.util.Set.of("i_dez", "i_plast", "i_bozhka", "i_trap", "i_holy", "i_rad", "i_dust", "i_fire", "i_ice", "i_pop", "bright", "c_halo", "c_horns", "c_ears", "c_aura", "c_tail", "block", "world", "atmo", "cosm", "castom", "hitsound", "keys", "cross", "clock");
+    private static final java.util.Set<String> OFF = java.util.Set.of("tree", "rainbow", "i_dez", "i_plast", "i_bozhka", "i_trap", "i_holy", "i_rad", "i_dust", "i_fire", "i_ice", "i_pop", "bright", "c_halo", "c_horns", "c_ears", "c_aura", "c_tail", "block", "world", "atmo", "cosm", "castom", "hitsound", "keys", "cross", "clock");
     static boolean on(String key) { return Boolean.parseBoolean(P.getProperty(key, String.valueOf(!OFF.contains(key)))); }
-    static void toggle(String key) { P.setProperty(key, String.valueOf(!on(key))); save(); }
+    static void toggle(String key) { P.setProperty(key, String.valueOf(!on(key))); save(); Extra.toggled(key); }
     static int mode() {
         try { return Math.floorMod(Integer.parseInt(P.getProperty("mode", "1")), MODES.length); }
         catch (NumberFormatException e) { return 1; }
@@ -85,6 +85,7 @@ final class Config {
     static String str(String key) { return P.getProperty(key, ""); }
     static void setStr(String key, String value) { P.setProperty(key, value); save(); }
     static int color() {
+        if (on("rainbow")) return java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 6000) / 6000f, 0.6f, 1f);
         try { return 0xFF000000 | Integer.parseInt(P.getProperty("color", "10185983")); }
         catch (NumberFormatException e) { return 0xFF9B6CFF; }
     }

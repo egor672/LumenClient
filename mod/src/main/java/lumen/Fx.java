@@ -601,6 +601,23 @@ final class Fx {
         fan(c, x, x.crossProduct(cam.subtract(c).normalize()), rad, color);
     }
 
+    /** Одна снежинка: мягкая точка, а крупные с шестью лучами. */
+    static void flake(Vec3d c, double r, boolean star) {
+        Vec3d x = side(c), y = x.crossProduct(cam.subtract(c).normalize());
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4, b = a + Math.PI / 4;
+            vertex(c, 0xFFFFFFFF);
+            vertex(c.add(x.multiply(Math.cos(a) * r)).add(y.multiply(Math.sin(a) * r)), 0x30FFFFFF);
+            vertex(c.add(x.multiply(Math.cos(b) * r)).add(y.multiply(Math.sin(b) * r)), 0x30FFFFFF);
+            vertex(c, 0xFFFFFFFF);
+        }
+        if (!star) return;
+        for (int i = 0; i < 6; i++) {
+            double a = i * Math.PI / 3;
+            glowLine(c, c.add(x.multiply(Math.cos(a) * r * 2.6)).add(y.multiply(Math.sin(a) * r * 2.6)), r * 0.7, 0xE0FFFFFF);
+        }
+    }
+
     private static void glowFlat(Vec3d c, double rad, int color) {
         fan(c, new Vec3d(1, 0, 0), new Vec3d(0, 0, 1), rad, color);
     }

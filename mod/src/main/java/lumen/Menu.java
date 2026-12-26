@@ -5,14 +5,15 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 class Menu extends Screen {
-    private static final String[] COLUMNS = {"Combat", "Visual", "Player", "Render", "Movement", "Items"};
+    private static final String[] COLUMNS = {"Combat", "Visual", "Player", "Render", "Movement", "Items", "Extra"};
     private static final String[][][] ITEMS = {
-        {{"Kill Effect", "kill"}, {"Target ESP", "esp"}, {"Hit Particles", "hits"}, {"Totem Effect", "totem"}, {"777", "777"}, {"Hit Sound", "hitsound"}},
+        {{"Kill Effect", "kill"}, {"Target ESP", "esp"}, {"Hit Particles", "hits"}, {"Totem Effect", "totem"}, {"777", "777"}, {"Hit Sound", "hitsound"}, {"Firework", "firework"}},
         {{"Santa Hat", "hat"}, {"Cosmetics", "cosm"}, {"Block Overlay", "block"}, {"ESP", "info"}, {"Crosshair", "cross"}},
         {{"Shulker Viewer", "shulker"}, {"Saturation", "sat"}, {"Trajectory", "traj"}, {"Keystrokes", "keys"}, {"Clock", "clock"}},
         {{"Castom", "castom"}, {"HUD", "hud"}, {"Dark Hotbar", "darkhud"}, {"Dark Tab", "darktab"}, {"Gui", "gui"}, {"Custom World", "world"}, {"Atmosphere", "atmo"}, {"Leaves", "leaves"}, {"Sounds", "sounds"}},
         {{"Trails", "trails"}, {"Jump Circles", "jumps"}, {"Sprint", "sprint"}, {"Inventory Walk", "invwalk"}},
-        {{"Дезка", "i_dez"}, {"Пласт", "i_plast"}, {"Божка", "i_bozhka"}, {"Трапка", "i_trap"}, {"Святая вода", "i_holy"}, {"Радиация", "i_rad"}, {"Явная пыль", "i_dust"}, {"Смерч", "i_fire"}, {"Заморозка", "i_ice"}, {"Хлопушка", "i_pop"}}
+        {{"Дезка", "i_dez"}, {"Пласт", "i_plast"}, {"Божка", "i_bozhka"}, {"Трапка", "i_trap"}, {"Святая вода", "i_holy"}, {"Радиация", "i_rad"}, {"Явная пыль", "i_dust"}, {"Смерч", "i_fire"}, {"Заморозка", "i_ice"}, {"Хлопушка", "i_pop"}},
+        {{"Cooldowns", "cooldowns"}, {"Item Count", "count"}, {"Armor Alert", "alert"}, {"Session Info", "session"}, {"Binds List", "bindlist"}, {"Notifications", "notify"}, {"Damage Numbers", "damage"}, {"Hit Marker", "marker"}, {"Zoom (C)", "zoom"}, {"Rainbow", "rainbow"}}
     };
     private static final java.util.Map<String, String> HELP = java.util.Map.ofEntries(
             java.util.Map.entry("info", "Ник, HP и вещи того, на кого смотришь"),
@@ -37,6 +38,17 @@ class Menu extends Screen {
             java.util.Map.entry("i_pop", "Хлопушка из хотбара: нажми и выбери клавишу"),
             java.util.Map.entry("sprint", "Идёшь и сразу бежишь"),
             java.util.Map.entry("invwalk", "Ходить с открытым меню (с инвентарём только в одиночной)"),
+            java.util.Map.entry("cooldowns", "Перезарядка перок, гэпплов и другого"),
+            java.util.Map.entry("count", "Сколько гэпплов, перок и тотемов"),
+            java.util.Map.entry("alert", "Предупреждает, что броня ломается"),
+            java.util.Map.entry("session", "Время в игре, скорость, биом"),
+            java.util.Map.entry("bindlist", "Список твоих биндов"),
+            java.util.Map.entry("notify", "Плашка при включении функций"),
+            java.util.Map.entry("damage", "Сколько HP ты снял"),
+            java.util.Map.entry("marker", "Крестик при ударе и серия убийств"),
+            java.util.Map.entry("zoom", "Приближение, пока зажата C"),
+            java.util.Map.entry("rainbow", "Цвет клиента переливается"),
+            java.util.Map.entry("firework", "Салют после убийства"),
             java.util.Map.entry("kill", "Эффект после убийства: кровь, шахед, молния, душа"),
             java.util.Map.entry("esp", "Значок на том, кого ты бьёшь"),
             java.util.Map.entry("hits", "Частицы при ударе"),
@@ -80,10 +92,10 @@ class Menu extends Screen {
             case "traj" -> new Row[]{n("Толщина", "trajWidth", 3, 1, 10, 1), k("trajColor")};
             case "info" -> new Row[]{t("Игроки", "infoPlayers"), t("Животные", "infoAnimals"), t("Мобы", "infoMobs"),
                     n("Размер", "infoSize", 100, 60, 200, 20)};
-            case "castom" -> new Row[]{n("Снегопад", "snowFall", 3, 1, 10, 1), n("Радиус снега", "snowRadius", 16, 8, 28, 4)};
+            case "castom" -> new Row[]{n("Снегопад", "snowFall", 4, 1, 10, 1), n("Радиус снега", "snowRadius", 48, 16, 96, 16), t("Ёлка и подарки", "tree")};
             case "777", "hitsound", "keys", "clock" -> new Row[0];
             case "cross" -> new Row[]{c("Вид", "crossType", 0, "Точка", "Крест", "Круг"), k("crossColor")};
-            case "sprint", "invwalk", "darkhud", "darktab", "bright" -> new Row[0];
+            case "cooldowns", "count", "alert", "session", "bindlist", "notify", "damage", "marker", "zoom", "rainbow", "firework", "sprint", "invwalk", "darkhud", "darktab", "bright" -> new Row[0];
             case "totem" -> new Row[]{k("totemColor")};
             case "cosm" -> new Row[]{new Row('G', "", "", 0, 0, 0, 0, new String[]{"Крылья:c_wings", "Нимб:c_halo",
                     "Рога:c_horns", "Ушки:c_ears", "Аура:c_aura", "Хвост:c_tail"}),
@@ -102,6 +114,12 @@ class Menu extends Screen {
     private String popup, popupTitle;
     private boolean custom;
     private String binding;
+    private final long opened = System.currentTimeMillis();
+
+    static String title(String key) {
+        for (var column : ITEMS) for (var item : column) if (item[1].equals(key)) return item[0];
+        return null;
+    }
 
     static java.util.List<String> features() {
         var all = new java.util.ArrayList<String>();
@@ -124,11 +142,11 @@ class Menu extends Screen {
     @Override public boolean shouldPause() { return false; }
 
     // меню рисуется в своём масштабе, чтобы влезть на любой экран
-    private float zoom() { return Math.min(1f, Math.min(width / 680f, height / 270f)); }
+    private float zoom() { return Math.min(1f, Math.min(width / 780f, height / 270f)); }
     private int vw() { return (int) (width / zoom()); }
     private int vh() { return (int) (height / zoom()); }
-    private int left(int column) { return vw() / 2 - 240 + column * 96; }
-    private int themeX() { return vw() / 2 - 336; }
+    private int left(int column) { return vw() / 2 - 288 + column * 96; }
+    private int themeX() { return vw() / 2 - 384; }
     private int popX() { return vw() / 2 - 100; }
     private int popY() { return Math.max(20, vh() / 2 - 90); }
     private static int rowHeight(Row r) { return r.type() == 'G' ? (r.options().length + 2) / 3 * 19 : 19; }
@@ -155,7 +173,10 @@ class Menu extends Screen {
         var m = ctx.getMatrices();
         m.pushMatrix();
         m.scale(zoom(), zoom());
-        String tip = "Lumen v27   |   колёсико мыши по функции = бинд";
+        // меню мягко выезжает снизу при открытии
+        double left = 1 - Math.min(1, (System.currentTimeMillis() - opened) / 180.0);
+        m.translate(0f, (float) (left * left * 40));
+        String tip = "Lumen v29   |   колёсико мыши по функции = бинд";
         int tx = themeX();
         Ui.round(ctx, tx, 40, 92, 26 + (THEMES.length + 1) * 18, 6, Ui.PANEL);
         Ui.text(ctx, "Темы", tx + 8, 46, 0xFFFFFFFF);

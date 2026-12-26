@@ -33,6 +33,7 @@ final class KillEffects {
             hit.put(living, 100);
             Fx.target(living);
             Screen2.hit(living);
+            Extra.hit(living);
             if (Config.on("hitsound") && MinecraftClient.getInstance().world != null)
                 sound(MinecraftClient.getInstance().world, new Vec3d(living.getX(), living.getY() + 1, living.getZ()),
                         SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.6f);
@@ -54,6 +55,12 @@ final class KillEffects {
             var entry = it.next();
             LivingEntity e = entry.getKey();
             if (e.isDead()) {
+                Extra.kill();
+                if (Config.on("firework")) {
+                    Vec3d top = new Vec3d(e.getX(), e.getY() + 3, e.getZ());
+                    burst(world, ParticleTypes.FIREWORK, top, 60, 0.2);
+                    sound(world, top, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 3f);
+                }
                 if (Config.on("kill") && allowed(e)) play(world, e);
                 it.remove();
             } else if (e.isRemoved() || entry.setValue(entry.getValue() - 1) <= 0) {
