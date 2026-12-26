@@ -45,23 +45,43 @@ final class Config {
     static double scale(String key) { return num(key, 100, 20, 300) / 100.0; }
     static void put(String key, int value) { P.setProperty(key, String.valueOf(value)); }
 
-    static String command(String action) {
-        Path saved = FILE.resolveSibling("lumen-saved.properties");
+    static java.util.List<String> names() {
+        var dir = FILE.resolveSibling("lumen-configs");
+        if (!Files.isDirectory(dir)) return java.util.List.of();
+        try (var files = Files.list(dir)) {
+            return files.map(f -> f.getFileName().toString()).filter(f -> f.endsWith(".properties"))
+                    .map(f -> f.substring(0, f.length() - 11)).sorted().toList();
+        } catch (IOException e) { return java.util.List.of(); }
+    }
+
+    static String command(String line) {
+        String[] parts = line.trim().split("\\s+");
+        String action = parts[0], name = parts.length > 1 ? parts[1] : "default";
+        if (!name.matches("[A-Za-zА-Яа-яЁё0-9_-]{1,32}")) return "Имя: буквы, цифры, _ и -";
+        Path dir = FILE.resolveSibling("lumen-configs"), saved = dir.resolve(name + ".properties");
         try {
-            if (action.equals("save")) { save(); Files.copy(FILE, saved, StandardCopyOption.REPLACE_EXISTING); return "Конфиг сохранён"; }
+            Files.createDirectories(dir);
+            String all = names().isEmpty() ? "пока нет" : String.join(", ", names());
+            if (parts.length < 2 && (action.equals("load") || action.equals("save")))
+                return "Напиши имя. Твои конфиги: " + all;
+            if (action.equals("clear") && parts.length > 1)
+                return Files.deleteIfExists(saved) ? "Удалён: " + name : "Нет конфига " + name;
+            if (action.equals("save")) { save(); Files.copy(FILE, saved, StandardCopyOption.REPLACE_EXISTING); return "Сохранён: " + name; }
             if (action.equals("load")) {
-                if (!Files.exists(saved)) return "Сначала напиши .cfg save";
+                if (!Files.exists(saved)) return "Нет конфига " + name;
                 P.clear();
                 try (Reader r = Files.newBufferedReader(saved)) { P.load(r); }
                 save();
-                return "Конфиг загружен";
+                return "Загружен: " + name;
+            }
+            if (action.equals("dir")) {
+                net.minecraft.util.Util.getOperatingSystem().open(dir.toFile());
+                return "Твои конфиги: " + all;
             }
             if (action.equals("clear")) { P.clear(); save(); return "Настройки сброшены"; }
         } catch (IOException e) { return "Ошибка: " + e.getMessage(); }
-        return "Команды: .cfg save, .cfg load, .cfg clear";
+        return "Команды: .cfg save имя, .cfg load имя, .cfg dir, .cfg clear";
     }
-    static String str(String key) { return P.getProperty(key, ""); }
-    static void setStr(String key, String value) { P.setProperty(key, value); save(); }
     static int color() {
         try { return 0xFF000000 | Integer.parseInt(P.getProperty("color", "10185983")); }
         catch (NumberFormatException e) { return 0xFF9B6CFF; }

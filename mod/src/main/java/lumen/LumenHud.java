@@ -45,6 +45,7 @@ public class LumenHud implements ClientModInitializer {
             if (player != null) player.sendMessage(Ui.font(Config.command(message.substring(4).trim())), false);
             return false;
         });
+        ChatHelp.register();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new Menu());
             if (mc.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen) mc.setScreen(new MainMenu());
