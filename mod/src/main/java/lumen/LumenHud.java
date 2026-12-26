@@ -79,7 +79,10 @@ public class LumenHud implements ClientModInitializer {
             int right = ctx.getScaledWindowWidth() / 2 + 91;
             int y = ctx.getScaledWindowHeight() - (mc.player.getAir() < mc.player.getMaxAir() ? 59 : 49);
             float level = mc.player.getHungerManager().getSaturationLevel();
-            for (int i = 0; i < 10 && level > i * 2; i++) {
+            for (int i = 0; i < 10; i++) {
+                // пустой значок виден всегда
+                ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla("hud/food_empty"), right - i * 8 - 9, y, 9, 9);
+                if (level <= i * 2) continue;
                 String icon = level >= i * 2 + 2 ? "hud/food_full" : "hud/food_half";
                 ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla(icon), right - i * 8 - 9, y, 9, 9, 0xFFFFD83D);
             }
