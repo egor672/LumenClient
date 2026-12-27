@@ -49,6 +49,25 @@ final class Ui {
         m.popMatrix();
     }
 
+    /** Скруглённая плашка с переходом цвета слева направо. */
+    static void gradient(DrawContext ctx, int x, int y, int w, int h, int radius, int from, int to) {
+        int g = (int) Math.max(1, MinecraftClient.getInstance().getWindow().getScaleFactor());
+        var m = ctx.getMatrices();
+        m.pushMatrix();
+        m.scale(1f / g, 1f / g);
+        int W = w * g, H = h * g, R = Math.min(radius * g, Math.min(W, H) / 2);
+        for (int i = 0; i < W; i++) {
+            int edge = Math.min(i, W - 1 - i);
+            int cut = edge >= R ? 0 : (int) Math.ceil(R - Math.sqrt((double) R * R - (R - edge - 0.5) * (R - edge - 0.5)));
+            double k = (double) i / W;
+            int color = 0xFF000000;
+            for (int shift = 0; shift <= 16; shift += 8)
+                color |= (int) (((from >> shift) & 255) * (1 - k) + ((to >> shift) & 255) * k) << shift;
+            ctx.fill(x * g + i, y * g + cut, x * g + i + 1, y * g + H - cut, color);
+        }
+        m.popMatrix();
+    }
+
     /** Позиция виджета; при открытом чате его можно тащить мышью. */
     static int[] drag(String key, int defX, int defY, int w, int h) {
         var mc = MinecraftClient.getInstance();

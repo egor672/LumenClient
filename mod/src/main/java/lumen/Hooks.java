@@ -133,7 +133,7 @@ public final class Hooks {
 
     /** Одно нажатие = одно использование предмета из хотбара. */
     private static void use(MinecraftClient mc, String feature) {
-        String part = java.util.Map.of("i_dez", "дезор", "i_plast", "пласт", "i_bozhka", "божь", "i_trap", "трапк", "i_holy", "свят", "i_rad", "радиац", "i_dust", "явн", "i_fire", "смерч", "i_ice", "заморо", "i_pop", "хлопуш").get(feature);
+        String part = java.util.Map.ofEntries(java.util.Map.entry("i_dez", "дезор"), java.util.Map.entry("i_plast", "пласт"), java.util.Map.entry("i_bozhka", "божь"), java.util.Map.entry("i_trap", "трапк"), java.util.Map.entry("i_holy", "свят"), java.util.Map.entry("i_rad", "радиац"), java.util.Map.entry("i_dust", "явн"), java.util.Map.entry("i_fire", "смерч"), java.util.Map.entry("i_ice", "заморо"), java.util.Map.entry("i_pop", "хлопуш"), java.util.Map.entry("i_ass", "ассасин"), java.util.Map.entry("i_sleep", "снотвор"), java.util.Map.entry("i_pal", "алад")).get(feature);
         var inv = mc.player.getInventory();
         for (int i = 0; i < 9; i++) {
             if (!inv.getStack(i).getName().getString().toLowerCase(java.util.Locale.ROOT).contains(part)) continue;

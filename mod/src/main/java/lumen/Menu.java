@@ -3,6 +3,9 @@ package lumen;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 class Menu extends Screen {
     private static final String[] COLUMNS = {"Combat", "Visual", "Player", "Render", "Movement", "Items", "Extra"};
@@ -12,7 +15,7 @@ class Menu extends Screen {
         {{"Shulker Viewer", "shulker"}, {"Saturation", "sat"}, {"Trajectory", "traj"}, {"Keystrokes", "keys"}, {"Clock", "clock"}},
         {{"Castom", "castom"}, {"HUD", "hud"}, {"Dark Hotbar", "darkhud"}, {"Dark Tab", "darktab"}, {"Gui", "gui"}, {"Custom World", "world"}, {"Atmosphere", "atmo"}, {"Removals", "removals"}, {"Sounds", "sounds"}},
         {{"Trails", "trails"}, {"Jump Circles", "jumps"}, {"Sprint", "sprint"}, {"Inventory Walk", "invwalk"}},
-        {{"Дезка", "i_dez"}, {"Пласт", "i_plast"}, {"Божка", "i_bozhka"}, {"Трапка", "i_trap"}, {"Святая вода", "i_holy"}, {"Радиация", "i_rad"}, {"Явная пыль", "i_dust"}, {"Смерч", "i_fire"}, {"Заморозка", "i_ice"}, {"Хлопушка", "i_pop"}},
+        {{"Дезка", "i_dez"}, {"Пласт", "i_plast"}, {"Божка", "i_bozhka"}, {"Трапка", "i_trap"}, {"Святая вода", "i_holy"}, {"Радиация", "i_rad"}, {"Явная пыль", "i_dust"}, {"Смерч", "i_fire"}, {"Заморозка", "i_ice"}, {"Хлопушка", "i_pop"}, {"Зелье ассасина", "i_ass"}, {"Снотворное", "i_sleep"}, {"Паладин", "i_pal"}, {"Item Binds", "itembinds"}},
         {{"Cooldowns", "cooldowns"}, {"Item Count", "count"}, {"Armor Alert", "alert"}, {"Session Info", "session"}, {"Binds List", "bindlist"}, {"Notifications", "notify"}, {"Damage Numbers", "damage"}, {"Hit Marker", "marker"}, {"Zoom (C)", "zoom"}, {"Rainbow", "rainbow"}}
     };
     private static final java.util.Map<String, String> HELP = java.util.Map.ofEntries(
@@ -51,6 +54,7 @@ class Menu extends Screen {
             java.util.Map.entry("firework", "Салют после убийства"),
             java.util.Map.entry("removals", "Убирает тряску, огонь на экране, тьму и тошноту"),
             java.util.Map.entry("arraylist", "Список включённых функций справа вверху"),
+            java.util.Map.entry("itembinds", "Клавиши на предметы из хотбара"),
             java.util.Map.entry("kill", "Эффект после убийства: кровь, шахед, молния, душа"),
             java.util.Map.entry("esp", "Значок на том, кого ты бьёшь"),
             java.util.Map.entry("hits", "Частицы при ударе"),
@@ -98,6 +102,7 @@ class Menu extends Screen {
             case "777", "hitsound", "keys", "clock" -> new Row[0];
             case "cross" -> new Row[]{c("Вид", "crossType", 0, "Точка", "Крест", "Круг"), k("crossColor")};
             case "arraylist", "cooldowns", "count", "session", "bindlist", "notify", "damage", "marker", "zoom", "rainbow", "firework", "sprint", "invwalk", "darkhud", "darktab", "bright" -> new Row[0];
+            case "itembinds" -> java.util.Arrays.stream(ITEM_KEYS).map(key -> new Row('B', title(key), key, 0, 0, 0, 0, null)).toArray(Row[]::new);
             case "totem" -> new Row[]{k("totemColor")};
             case "cosm" -> new Row[]{new Row('G', "", "", 0, 0, 0, 0, new String[]{"Крылья:c_wings", "Нимб:c_halo",
                     "Рога:c_horns", "Ушки:c_ears", "Аура:c_aura", "Хвост:c_tail"}),
@@ -113,11 +118,6 @@ class Menu extends Screen {
             default -> new Row[]{n("Громкость", "volume", 100, 20, 200, 20)};
         };
     }
-    private static final String[] THEMES = {"Лаванда", "Фиолетовая", "Океан", "Изумруд", "Закат", "Рубин", "Золото", "Лёд", "Монохром"};
-    private static final int[] SWATCHES = {0xFF8C7BB0, 0xFF9B6CFF, 0xFF3B7BEF, 0xFF2FBF71, 0xFFF2813D,
-            0xFFD9364C, 0xFFE9B732, 0xFF8FD8F5, 0xFFEDEDF2};
-    private String popup, popupTitle;
-    private boolean custom;
     private String binding;
     private final long opened = System.currentTimeMillis();
 
@@ -132,123 +132,187 @@ class Menu extends Screen {
         return all;
     }
 
-    @Override
-    public boolean keyPressed(int key, int scan, int mods) {
-        if (binding == null) return super.keyPressed(key, scan, mods);
-        boolean remove = key == 256 || key == 261;
-        Config.set("bind_" + binding, remove ? -1 : key);
-        // Esc только убирает бинд и не закрывает меню
-        binding = null;
-        return true;
-    }
+    private static final String[] TABS = {"Combat", "Movement", "Render", "Player", "Util", "Configs", "Themes"};
+    private static final String[][] CARDS = {
+        {"kill", "esp", "hits", "totem", "777", "hitsound", "firework", "damage", "marker"},
+        {"trails", "jumps", "sprint", "invwalk"},
+        {"bright", "castom", "hat", "cosm", "block", "info", "arraylist", "cross", "world", "atmo", "removals", "traj", "zoom"},
+        {"itembinds", "shulker", "sat", "cooldowns", "count", "alert"},
+        {"hud", "keys", "clock", "darkhud", "darktab", "gui", "sounds", "session", "bindlist", "notify", "rainbow"}};
+    private static final String[] ITEM_KEYS = {"i_dez", "i_plast", "i_bozhka", "i_trap", "i_holy", "i_rad", "i_dust",
+            "i_fire", "i_ice", "i_pop", "i_ass", "i_sleep", "i_pal"};
+    private static final int[][] THEMES = {{0x5433FF, 0x00D4FF}, {0xFC00FF, 0x00DBDE}, {0xC8A2C8, 0xB93B8F}, {0x0ABFBC, 0xFC354C},
+            {0x0099F7, 0xF11712}, {0xE0115F, 0x9B111E}, {0x8E43ED, 0xF0B86B}, {0xB57EDC, 0x7F50C0}, {0xFF4500, 0xFFA500},
+            {0x44D7A8, 0x006442}, {0xFF6347, 0xFF69B4}, {0x8FD8F5, 0x3B6CFF}};
+    private static final String[] THEME_NAMES = {"Фиолет-голубой", "Конфетный", "Сиреневый", "Мятно-малиновый", "Супермен",
+            "Рубиновый", "Аметист", "Лавандовый", "Закат", "Эвкалипт", "Коралл-роза", "Лёд"};
+    private static final int[] SWATCHES = {0xFF5433FF, 0xFF9B6CFF, 0xFF3B7BEF, 0xFF2FBF71, 0xFFF2813D,
+            0xFFD9364C, 0xFFE9B732, 0xFF8FD8F5, 0xFFEDEDF2};
+    private static int tab, scroll;
+    private String popup, search = "";
 
     Menu() { super(Text.literal("Lumen")); }
 
     @Override public boolean shouldPause() { return false; }
 
-    // меню рисуется в своём масштабе, чтобы влезть на любой экран
-    private float zoom() { return Math.min(1f, Math.min(width / 880f, height / 270f)); }
-    private int vw() { return (int) (width / zoom()); }
-    private int vh() { return (int) (height / zoom()); }
-    private int left(int column) { return vw() / 2 - 336 + column * 96; }
-    private int themeX() { return vw() / 2 - 432; }
-    private int popX() { return vw() / 2 - 100; }
-    private int popY() { return Math.max(20, vh() / 2 - 90); }
-    private static int rowHeight(Row r) { return r.type() == 'G' ? (r.options().length + 2) / 3 * 19 : 19; }
-    private static int popHeight(Row[] rows) {
-        int h = 30;
-        for (Row r : rows) h += rowHeight(r);
-        return h;
-    }
+    private float zoom() { return Math.min(1f, Math.min(width / 690f, height / 270f)); }
+    private int wx() { return (int) (width / zoom()) / 2 - 200; }
+    private int wy() { return (int) (height / zoom()) / 2 - 125; }
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
     private static int base(Row r) { return r.key().equals("guiPic") ? 1 : 0; }
+    private static int rowHeight(Row r) { return r.type() == 'G' ? (r.options().length + 1) / 2 * 17 : r.type() == 'K' ? 34 : r.type() == 'B' ? 15 : 19; }
 
-    private void item(DrawContext ctx, int x, int y, int w, String text, boolean on, double mx, double my) {
-        int bg = on ? Config.color() : inside(mx, my, x, y, w, 17) ? Ui.HOVER : Ui.ITEM;
-        Ui.round(ctx, x, y, w, 17, 4, bg);
-        Ui.text(ctx, text, x + 6, y + 4, on ? Ui.on(bg) : 0xFFD6D6E0);
+    private List<String> cards() {
+        var out = new ArrayList<String>();
+        if (search.isEmpty()) return tab < CARDS.length ? List.of(CARDS[tab]) : out;
+        String q = search.toLowerCase(Locale.ROOT);
+        for (String[] group : CARDS)
+            for (String key : group) if (title(key).toLowerCase(Locale.ROOT).contains(q)) out.add(key);
+        return out;
+    }
+
+    private void box(DrawContext ctx, int x, int y, int w, int h, String text, boolean on) {
+        if (on) Ui.gradient(ctx, x, y, w, h, 5, Config.color(), Config.color2());
+        else Ui.round(ctx, x, y, w, h, 5, Ui.ITEM);
+        Ui.text(ctx, text, x + 5, y + (h - 9) / 2, 0xFFFFFFFF);
     }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
-        double mx = mouseX / zoom(), my = mouseY / zoom();
         var m = ctx.getMatrices();
         m.pushMatrix();
         m.scale(zoom(), zoom());
-        // меню мягко выезжает снизу при открытии
         double left = 1 - Math.min(1, (System.currentTimeMillis() - opened) / 180.0);
         m.translate(0f, (float) (left * left * 40));
-        String tip = "Lumen v35   |   колёсико мыши по функции = бинд";
-        int tx = themeX();
-        Ui.round(ctx, tx, 40, 92, 26 + (THEMES.length + 1) * 18, 6, Ui.PANEL);
-        Ui.text(ctx, "Темы", tx + 8, 46, 0xFFFFFFFF);
-        for (int i = 0; i <= THEMES.length; i++) {
-            int y = 60 + i * 18;
-            boolean own = i == THEMES.length;
-            item(ctx, tx + 4, y, 84, own ? "   Своя" : "   " + THEMES[i], false, mx, my);
-            Ui.round(ctx, tx + 9, y + 5, 7, 7, 3, own ? Config.color() : SWATCHES[i]);
+        int x = wx(), y = wy();
+        Ui.round(ctx, x, y, 400, 250, 10, 0xF50E0E10);
+        ctx.fill(x + 92, y + 6, x + 93, y + 244, 0xFF1E1E24);
+        ctx.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, net.minecraft.util.Identifier.of("lumen", "icon.png"),
+                x + 8, y + 9, 0, 0, 18, 18, 18, 18);
+        Ui.text(ctx, "Lumen v36", x + 31, y + 14, 0xFFFFFFFF);
+        for (int i = 0; i < TABS.length; i++) {
+            int ty = y + 38 + i * 24 + (i >= 5 ? 8 : 0);
+            if (i == tab) Ui.gradient(ctx, x + 6, ty, 80, 20, 6, Config.color(), Config.color2());
+            Ui.text(ctx, TABS[i], x + 14, ty + 6, i == tab ? 0xFFFFFFFF : Ui.DIM);
         }
-        for (int c = 0; c < COLUMNS.length; c++) {
-            int x = left(c);
-            Ui.round(ctx, x, 40, 92, 26 + (THEMES.length + 1) * 18, 6, Ui.PANEL);
-            Ui.text(ctx, COLUMNS[c], x + 8, 46, 0xFFFFFFFF);
-            for (int i = 0; i < ITEMS[c].length; i++) {
-                int y = 60 + i * 18;
-                boolean on = Config.on(ITEMS[c][i][1]);
-                item(ctx, x + 4, y, 84, ITEMS[c][i][0], on, mx, my);
-                String mark = ITEMS[c][i][1].equals(binding) ? "..." : Hooks.keyName(ITEMS[c][i][1]);
-                Ui.text(ctx, mark.isEmpty() ? ">" : mark, x + 85 - Ui.width(mark.isEmpty() ? ">" : mark), y + 4, on ? Ui.on(Config.color()) : Ui.DIM);
-                if (popup == null && inside(mx, my, x + 4, y, 84, 17)) tip = HELP.get(ITEMS[c][i][1]);
+        Ui.text(ctx, "Выйти", x + 14, y + 232, Ui.DIM);
+        Ui.round(ctx, x + 100, y + 8, 292, 18, 6, Ui.ITEM);
+        Ui.text(ctx, search.isEmpty() ? "Поиск..." : search, x + 108, y + 13, search.isEmpty() ? Ui.DIM : 0xFFFFFFFF);
+        if (tab == 5 && search.isEmpty()) configs(ctx, x, y);
+        else if (tab == 6 && search.isEmpty()) {
+            for (int i = 0; i < THEMES.length; i++) {
+                int cx = x + 100 + i % 3 * 98, cy = y + 34 + i / 3 * 46;
+                Ui.gradient(ctx, cx, cy, 94, 42, 7, 0xFF000000 | THEMES[i][0], 0xFF000000 | THEMES[i][1]);
+                Ui.text(ctx, THEME_NAMES[i], cx + 6, cy + 6, 0xFFFFFFFF);
             }
-        }
-        Ui.text(ctx, tip, vw() / 2 - Ui.width(tip) / 2, 24, 0xFFFFFFFF);
-        if (custom) {
-            Ui.round(ctx, tx, 232, 114, 50, 6, Ui.PANEL);
-            int accent = Config.color();
-            for (int ch = 0; ch < 3; ch++) {
-                int y = 238 + ch * 14, shift = 16 - ch * 8;
-                for (int i = 0; i < 100; i++)
-                    ctx.fill(tx + 7 + i, y, tx + 8 + i, y + 8, (accent & ~(255 << shift)) | (i * 255 / 99) << shift);
-                int knob = tx + 7 + ((accent >> shift) & 255) * 99 / 255;
-                Ui.round(ctx, knob - 2, y - 1, 5, 10, 2, 0xFFFFFFFF);
+            Ui.text(ctx, "Свой цвет:", x + 100, y + 224, Ui.DIM);
+            for (int i = 0; i < SWATCHES.length; i++) Ui.round(ctx, x + 160 + i * 17, y + 221, 13, 13, 6, SWATCHES[i]);
+        } else {
+            var list = cards();
+            for (int i = scroll * 2; i < list.size() && i < scroll * 2 + 12; i++) {
+                String key = list.get(i);
+                int n = i - scroll * 2, cx = x + 100 + n % 2 * 148, cy = y + 34 + n / 2 * 35;
+                boolean on = !key.equals("itembinds") && Config.on(key);
+                if (on) Ui.gradient(ctx, cx, cy, 144, 31, 7, Config.color(), Config.color2());
+                else Ui.round(ctx, cx, cy, 144, 31, 7, Ui.ITEM);
+                String bind = key.equals(binding) ? "[...]" : Hooks.keyName(key).isEmpty() ? "" : "[" + Hooks.keyName(key) + "]";
+                Ui.text(ctx, title(key) + " " + bind, cx + 6, cy + 4, 0xFFFFFFFF);
+                Ui.text(ctx, "•••", cx + 127, cy + 3, 0xFFFFFFFF);
+                String help = HELP.getOrDefault(key, "");
+                m.pushMatrix();
+                m.translate(cx + 6f, cy + 19f);
+                m.scale(0.7f, 0.7f);
+                while (help.length() > 3 && Ui.width(help) > 190) help = help.substring(0, help.length() - 1);
+                Ui.text(ctx, help, 0, 0, on ? 0xFFE8E8F0 : Ui.DIM);
+                m.popMatrix();
             }
+            if (list.size() > 12) Ui.text(ctx, "Колесо мыши: ещё", x + 200, y + 239, Ui.DIM);
         }
-        ArrayHud.render(ctx, vw() - 2, 2);
-        if (popup != null) popup(ctx, mx, my);
+        if (popup != null) settings(ctx, x - 140, y);
+        ArrayHud.render(ctx, (int) (width / zoom()) - 2, 2);
         m.popMatrix();
     }
 
-    private void popup(DrawContext ctx, double mx, double my) {
+    private void configs(DrawContext ctx, int x, int y) {
+        box(ctx, x + 100, y + 32, 80, 18, "+ Создать", true);
+        box(ctx, x + 186, y + 32, 80, 18, "Папка", false);
+        var names = Config.names();
+        for (int i = 0; i < names.size() && i < 7; i++) {
+            int cy = y + 56 + i * 26;
+            Ui.round(ctx, x + 100, cy, 292, 22, 6, Ui.ITEM);
+            Ui.text(ctx, names.get(i), x + 108, cy + 7, 0xFFFFFFFF);
+            box(ctx, x + 262, cy + 3, 46, 16, "Удалить", false);
+            box(ctx, x + 312, cy + 3, 30, 16, "Save", false);
+            box(ctx, x + 346, cy + 3, 40, 16, "Load", true);
+        }
+        if (names.isEmpty()) Ui.text(ctx, "Конфигов пока нет", x + 108, y + 62, Ui.DIM);
+    }
+
+    private void settings(DrawContext ctx, int x, int y) {
         Row[] rows = rows(popup);
-        int x = popX(), y = popY();
-        Ui.round(ctx, x - 6, y, 212, popHeight(rows), 8, 0xFC141419);
-        Ui.text(ctx, popupTitle, x, y + 7, 0xFFFFFFFF);
-        Ui.text(ctx, "x", x + 192, y + 7, Ui.DIM);
-        if (rows.length == 0) Ui.text(ctx, "Настроек нет", x, y + 19, Ui.DIM);
-        y += 22;
+        int h = 28;
+        for (Row r : rows) h += rowHeight(r);
+        Ui.round(ctx, x, y, 134, h, 8, 0xF80E0E10);
+        Ui.gradient(ctx, x, y, 134, 19, 8, Config.color(), Config.color2());
+        Ui.text(ctx, title(popup), x + 8, y + 5, 0xFFFFFFFF);
+        Ui.text(ctx, "x", x + 122, y + 5, 0xFFFFFFFF);
+        int cy = y + 24;
+        if (rows.length == 0) Ui.text(ctx, "Настроек нет", x + 8, cy, Ui.DIM);
         for (Row r : rows) {
-            if (r.type() == 'T') item(ctx, x, y, 200, r.label(), Config.on(r.key()), mx, my);
-            else if (r.type() == 'G') {
+            if (r.type() == 'T') box(ctx, x + 5, cy, 124, 17, r.label(), Config.on(r.key()));
+            else if (r.type() == 'B') {
+                String key = Hooks.keyName(r.key());
+                box(ctx, x + 5, cy, 124, 14, r.label() + (r.key().equals(binding) ? "  [...]" : key.isEmpty() ? "" : "  [" + key + "]"), false);
+            } else if (r.type() == 'G') {
                 for (int i = 0; i < r.options().length; i++) {
                     String[] o = r.options()[i].split(":");
-                    item(ctx, x + i % 3 * 68, y + i / 3 * 19, 64, o[0], Config.on(o[1]), mx, my);
+                    box(ctx, x + 5 + i % 2 * 63, cy + i / 2 * 17, 61, 15, o[0], Config.on(o[1]));
                 }
             } else if (r.type() == 'C') {
                 int v = Config.num(r.key(), r.def(), base(r), r.max() + base(r)) - base(r);
-                item(ctx, x, y, 200, r.label() + ":   < " + r.options()[v] + " >", false, mx, my);
+                box(ctx, x + 5, cy, 124, 17, "< " + r.options()[v] + " >", false);
             } else if (r.type() == 'S') {
-                item(ctx, x, y, 200, "–        " + r.label() + ": " + Config.num(r.key(), r.def(), r.min(), r.max()), false, mx, my);
-                Ui.text(ctx, "+", x + 188, y + 4, 0xFFFFFFFF);
+                box(ctx, x + 5, cy, 124, 17, "-  " + r.label() + ": " + Config.num(r.key(), r.def(), r.min(), r.max()), false);
+                Ui.text(ctx, "+", x + 119, cy + 4, 0xFFFFFFFF);
             } else {
-                Ui.round(ctx, x + 2, y + 2, 13, 13, 6, Config.color());
-                Ui.text(ctx, "A", x + 6, y + 4, Ui.on(Config.color()));
-                for (int w = 0; w < SWATCHES.length; w++) Ui.round(ctx, x + 22 + w * 18, y + 2, 13, 13, 6, SWATCHES[w]);
+                Ui.text(ctx, "Цвет (A = тема)", x + 8, cy, Ui.DIM);
+                Ui.round(ctx, x + 6, cy + 14, 11, 11, 5, Config.color());
+                Ui.text(ctx, "A", x + 9, cy + 15, 0xFF101014);
+                for (int i = 0; i < SWATCHES.length; i++) Ui.round(ctx, x + 18 + i * 12, cy + 14, 11, 11, 5, SWATCHES[i]);
             }
-            y += rowHeight(r);
+            cy += rowHeight(r);
         }
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+        int max = Math.max(0, (cards().size() + 1) / 2 - 6);
+        scroll = Math.max(0, Math.min(max, scroll - (int) Math.signum(vertical)));
+        return true;
+    }
+
+    @Override
+    public boolean charTyped(char chr, int mods) {
+        if (binding == null && chr >= ' ' && search.length() < 24) { search += chr; scroll = 0; }
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (binding != null) {
+            Config.set("bind_" + binding, key == 256 || key == 261 ? -1 : key);
+            binding = null;
+            return true;
+        }
+        if (key == 259 && !search.isEmpty()) {
+            search = search.substring(0, search.length() - 1);
+            scroll = 0;
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
     }
 
     @Override
@@ -259,66 +323,80 @@ class Menu extends Screen {
             binding = null;
             return true;
         }
-        if (popup != null) {
-            Row[] rows = rows(popup);
-            int x = popX(), y = popY();
-            if (!inside(mx, my, x - 6, y, 212, popHeight(rows)) || inside(mx, my, x + 186, y, 20, 20)) {
-                popup = null;
+        int x = wx(), y = wy();
+        if (popup != null && inside(mx, my, x - 140, y, 134, 270)) {
+            if (my < y + 20) { if (mx > x - 26) popup = null; return true; }
+            int cy = y + 24;
+            for (Row r : rows(popup)) {
+                if (my >= cy && my < cy + rowHeight(r)) click(r, mx - (x - 135), my - cy, button);
+                cy += rowHeight(r);
+            }
+            return true;
+        }
+        for (int i = 0; i < TABS.length; i++)
+            if (inside(mx, my, x + 6, y + 38 + i * 24 + (i >= 5 ? 8 : 0), 80, 20)) {
+                tab = i; scroll = 0; search = ""; popup = null;
                 return true;
             }
-            y += 22;
-            for (Row r : rows) {
-                if (my >= y && my < y + rowHeight(r) && mx >= x && mx < x + 200) click(r, mx - x, my - y, button);
-                y += rowHeight(r);
+        if (inside(mx, my, x + 6, y + 228, 80, 18)) { close(); return true; }
+        if (tab == 5 && search.isEmpty()) {
+            var names = Config.names();
+            if (inside(mx, my, x + 100, y + 32, 80, 18)) {
+                int n = 1;
+                while (names.contains("config" + n)) n++;
+                Config.command("save config" + n);
+            } else if (inside(mx, my, x + 186, y + 32, 80, 18)) Config.command("dir");
+            for (int i = 0; i < names.size() && i < 7; i++) {
+                int cy = y + 59 + i * 26;
+                if (inside(mx, my, x + 262, cy, 46, 16)) Config.command("clear " + names.get(i));
+                if (inside(mx, my, x + 312, cy, 30, 16)) Config.command("save " + names.get(i));
+                if (inside(mx, my, x + 346, cy, 40, 16)) Config.command("load " + names.get(i));
             }
             return true;
         }
-        int tx = themeX();
-        if (custom && inside(mx, my, tx, 232, 114, 50)) {
-            int ch = Math.min(2, Math.max(0, (int) (my - 236) / 14)), shift = 16 - ch * 8;
-            int value = (int) Math.max(0, Math.min(255, (mx - tx - 7) * 255 / 99));
-            Config.setColor((Config.color() & ~(255 << shift)) | value << shift);
-            return true;
-        }
-        for (int i = 0; i <= THEMES.length; i++) {
-            if (!inside(mx, my, tx + 4, 60 + i * 18, 84, 17)) continue;
-            if (i == THEMES.length) custom = !custom;
-            else Config.setColor(SWATCHES[i]);
-            return true;
-        }
-        for (int c = 0; c < COLUMNS.length; c++) {
-            for (int i = 0; i < ITEMS[c].length; i++) {
-                if (!inside(mx, my, left(c) + 4, 60 + i * 18, 84, 17)) continue;
-                if (button == 2 || ITEMS[c][i][1].startsWith("i_")) {
-                    binding = ITEMS[c][i][1];
-                    return true;
+        if (tab == 6 && search.isEmpty()) {
+            for (int i = 0; i < THEMES.length; i++)
+                if (inside(mx, my, x + 100 + i % 3 * 98, y + 34 + i / 3 * 46, 94, 42)) {
+                    Config.set("color2", THEMES[i][1]);
+                    Config.setColor(THEMES[i][0]);
                 }
-                if (button == 1 || mx >= left(c) + 76) {
-                    popup = ITEMS[c][i][1];
-                    popupTitle = ITEMS[c][i][0];
-                } else Config.toggle(ITEMS[c][i][1]);
-                return true;
-            }
+            for (int i = 0; i < SWATCHES.length; i++)
+                if (inside(mx, my, x + 160 + i * 17, y + 221, 13, 13)) {
+                    Config.unset("color2");
+                    Config.setColor(SWATCHES[i]);
+                }
+            return true;
+        }
+        var list = cards();
+        for (int i = scroll * 2; i < list.size() && i < scroll * 2 + 12; i++) {
+            int n = i - scroll * 2, cx = x + 100 + n % 2 * 148, cy = y + 34 + n / 2 * 35;
+            if (!inside(mx, my, cx, cy, 144, 31)) continue;
+            String key = list.get(i);
+            if (button == 2) binding = key;
+            else if (button == 1 || key.equals("itembinds") || mx > cx + 122) popup = key;
+            else Config.toggle(key);
+            return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
     private void click(Row r, double x, double y, int button) {
         if (r.type() == 'T') Config.toggle(r.key());
+        else if (r.type() == 'B') binding = r.key();
         else if (r.type() == 'G') {
-            int i = (int) y / 19 * 3 + Math.min(2, (int) x / 68);
+            int i = (int) y / 17 * 2 + (x > 62 ? 1 : 0);
             if (i < r.options().length) Config.toggle(r.options()[i].split(":")[1]);
         } else if (r.type() == 'C') {
             int b = base(r), v = Config.num(r.key(), r.def(), b, r.max() + b) - b;
             Config.set(r.key(), Math.floorMod(v + (button == 1 ? -1 : 1), r.max() + 1) + b);
         } else if (r.type() == 'S') {
             int v = Config.num(r.key(), r.def(), r.min(), r.max());
-            if (x < 100) Config.set(r.key(), Math.max(r.min(), v - r.step()));
+            if (x < 62) Config.set(r.key(), Math.max(r.min(), v - r.step()));
             else Config.set(r.key(), Math.min(r.max(), v + r.step()));
-        } else {
-            if (x < 18) Config.unset(r.key());
-            for (int w = 0; w < SWATCHES.length; w++)
-                if (x >= 22 + w * 18 && x < 35 + w * 18) Config.set(r.key(), SWATCHES[w] & 0xFFFFFF);
+        } else if (y >= 12) {
+            if (x < 13) Config.unset(r.key());
+            for (int i = 0; i < SWATCHES.length; i++)
+                if (x >= 13 + i * 12 && x < 24 + i * 12) Config.set(r.key(), SWATCHES[i] & 0xFFFFFF);
         }
     }
 }

@@ -111,7 +111,6 @@ public final class Extra {
                 for (int dx = 0; dx <= 1; dx++) Ui.text(ctx, text, -Ui.width(text) / 2 + dx, 0, red);
                 m.popMatrix();
             }
-            panel(ctx, "armorhp", 4, h / 2 + 40, lines, 0xFFFFFFFF);
         }
         if (Config.on("session")) {
             long sec = (now - start) / 1000;

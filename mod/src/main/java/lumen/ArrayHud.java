@@ -9,7 +9,7 @@ final class ArrayHud {
         if (!Config.on("arraylist")) return;
         var names = new ArrayList<String>();
         for (String key : Menu.features())
-            if (!key.startsWith("i_") && !key.equals("arraylist") && Config.on(key)) names.add(Menu.title(key));
+            if (!key.startsWith("i_") && !key.equals("arraylist") && !key.equals("itembinds") && Config.on(key)) names.add(Menu.title(key));
         names.sort(Comparator.comparingInt((String s) -> Ui.width(s)).reversed());
         var m = ctx.getMatrices();
         m.pushMatrix();
