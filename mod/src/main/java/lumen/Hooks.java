@@ -50,6 +50,13 @@ public final class Hooks {
                 || block == net.minecraft.block.Blocks.WILDFLOWERS;
     }
 
+    private static void fullBright(MinecraftClient mc) {
+        var gamma = mc.options.getGamma();
+        boolean bright = gamma.getValue() > 1.0;
+        if (Config.on("bright") != bright && (Object) gamma instanceof lumen.mixin.OptionAccessor option)
+            option.lumen$setValue(Config.on("bright") ? 16.0 : 1.0);
+    }
+
     public static boolean noFire() { return Config.on("removals") && Config.on("rm_fire"); }
 
     private static boolean frost;
@@ -65,6 +72,7 @@ public final class Hooks {
             noGrass = grass;
             mc.worldRenderer.reload();
         }
+        fullBright(mc);
         if (!Config.on("removals")) return;
         // слепоту убираем только в одиночной игре
         if (Config.on("rm_blind") && mc.player != null && mc.isInSingleplayer())

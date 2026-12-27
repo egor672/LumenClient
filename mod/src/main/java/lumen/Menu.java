@@ -155,7 +155,7 @@ class Menu extends Screen {
 
     @Override public boolean shouldPause() { return false; }
 
-    private float zoom() { return Math.min(1f, Math.min(width / 690f, height / 270f)); }
+    private float zoom() { return Math.min(width / 690f, height / 270f); }
     private int wx() { return (int) (width / zoom()) / 2 - 200; }
     private int wy() { return (int) (height / zoom()) / 2 - 125; }
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
@@ -192,7 +192,8 @@ class Menu extends Screen {
         ctx.fill(x + 92, y + 6, x + 93, y + 244, 0xFF1E1E24);
         ctx.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, net.minecraft.util.Identifier.of("lumen", "icon.png"),
                 x + 8, y + 9, 0, 0, 18, 18, 18, 18);
-        Ui.text(ctx, "Lumen v36", x + 31, y + 14, 0xFFFFFFFF);
+        Ui.text(ctx, "LumenClient", x + 29, y + 9, 0xFFFFFFFF);
+        Ui.text(ctx, "v1", x + 29, y + 20, Config.color());
         for (int i = 0; i < TABS.length; i++) {
             int ty = y + 38 + i * 24 + (i >= 5 ? 8 : 0);
             if (i == tab) Ui.gradient(ctx, x + 6, ty, 80, 20, 6, Config.color(), Config.color2());
@@ -223,9 +224,9 @@ class Menu extends Screen {
                 Ui.text(ctx, "•••", cx + 127, cy + 3, 0xFFFFFFFF);
                 String help = HELP.getOrDefault(key, "");
                 m.pushMatrix();
-                m.translate(cx + 6f, cy + 19f);
-                m.scale(0.7f, 0.7f);
-                while (help.length() > 3 && Ui.width(help) > 190) help = help.substring(0, help.length() - 1);
+                m.translate(cx + 6f, cy + 18f);
+                m.scale(0.85f, 0.85f);
+                while (help.length() > 3 && Ui.width(help) > 158) help = help.substring(0, help.length() - 1);
                 Ui.text(ctx, help, 0, 0, on ? 0xFFE8E8F0 : Ui.DIM);
                 m.popMatrix();
             }

@@ -4,7 +4,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 /** Гладкие прямоугольники, шрифт без тени и перетаскивание виджетов при открытом чате. */
@@ -14,7 +13,7 @@ final class Ui {
     private static int dx, dy;
 
     static Text font(String s) {
-        return Text.literal(s).styled(st -> st.withFont(Identifier.of("lumen", "ui")));
+        return Text.literal(s);
     }
     static int width(String s) { return MinecraftClient.getInstance().textRenderer.getWidth(font(s)); }
     static void text(DrawContext ctx, String s, int x, int y, int color) {

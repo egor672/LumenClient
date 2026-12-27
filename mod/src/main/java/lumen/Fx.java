@@ -10,7 +10,6 @@ import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.hit.BlockHitResult;
@@ -22,7 +21,7 @@ import org.joml.Matrix4f;
 
 final class Fx {
     static final int BLOOD = 0, LIGHTNING = 1, SOULS = 2, SCORCH = 3, HIT = 4, TOTEM = 5;
-    private static boolean hadTotem, brightOn;
+    private static boolean hadTotem;
     private static final Random rnd = new Random();
     private static final LinkedList<Vec3d> trail = new LinkedList<>();
     private static final List<Vec3d> jumps = new ArrayList<>();
@@ -66,15 +65,6 @@ final class Fx {
         ticks++;
         var player = MinecraftClient.getInstance().player;
         if (player != null) {
-            var night = player.getStatusEffect(StatusEffects.NIGHT_VISION);
-            if (Config.on("bright")) {
-                if (night == null || night.getDuration() < 300)
-                    player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 420, 0, true, false, false));
-                brightOn = true;
-            } else if (brightOn) {
-                player.removeStatusEffect(StatusEffects.NIGHT_VISION);
-                brightOn = false;
-            }
             Vec3d feet = new Vec3d(player.getX(), player.getY(), player.getZ());
             // след: запоминаем, где игрок был недавно
             if (Config.on("trails") && (trail.isEmpty() || trail.getFirst().squaredDistanceTo(feet) > 0.01)) trail.addFirst(feet);
