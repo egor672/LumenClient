@@ -48,6 +48,13 @@ public class LumenHud implements ClientModInitializer {
         ChatHelp.register();
         Discord.start();
         net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.ALLOW_CHAT.register(message -> {
+            if (message.startsWith(".dsgif ")) {
+                Config.setStr("discordImg", message.substring(7).trim());
+                Discord.start();
+                var self = MinecraftClient.getInstance().player;
+                if (self != null) self.sendMessage(Ui.font("Картинка для Discord сохранена"), false);
+                return false;
+            }
             if (!message.startsWith(".ds ")) return true;
             Config.setStr("discord", message.substring(4).trim());
             Discord.start();

@@ -12,6 +12,9 @@ final class Discord {
     static void start() {
         String id = Config.str("discord");
         if (!id.matches("\\d{15,22}")) return;
+        // своя гифка по ссылке, иначе значок из портала
+        String link = Config.str("discordImg");
+        String image = link.matches("https://[^\"\\\\\\s]{5,240}") ? link : "logo";
         Thread thread = new Thread(() -> {
             try {
                 if (pipe != null) pipe.close();
@@ -19,7 +22,7 @@ final class Discord {
                 send(0, "{\"v\":1,\"client_id\":\"" + id + "\"}");
                 send(1, "{\"cmd\":\"SET_ACTIVITY\",\"nonce\":\"1\",\"args\":{\"pid\":" + ProcessHandle.current().pid()
                         + ",\"activity\":{\"details\":\"Lumen Client\",\"timestamps\":{\"start\":" + System.currentTimeMillis() / 1000
-                        + "},\"assets\":{\"large_image\":\"logo\",\"large_text\":\"Lumen Client\"}}}}");
+                        + "},\"assets\":{\"large_image\":\"" + image + "\",\"large_text\":\"Lumen Client\"}}}}");
             } catch (Exception ignored) {
                 // Discord не запущен
             }
