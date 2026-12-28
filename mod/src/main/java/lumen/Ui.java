@@ -26,8 +26,9 @@ final class Ui {
     }
 
     static void round(DrawContext ctx, int x, int y, int w, int h, int radius, int color) {
-        int g = (int) Math.max(1, MinecraftClient.getInstance().getWindow().getScaleFactor());
         var m = ctx.getMatrices();
+        // учитываем увеличение меню, иначе углы выходят пиксельными
+        int g = (int) Math.max(1, Math.ceil(MinecraftClient.getInstance().getWindow().getScaleFactor() * m.m00()));
         m.pushMatrix();
         m.scale(1f / g, 1f / g);
         int X = x * g, Y = y * g, W = w * g, H = h * g, R = Math.min(radius * g, Math.min(W, H) / 2);
@@ -50,8 +51,9 @@ final class Ui {
 
     /** Скруглённая плашка с переходом цвета слева направо. */
     static void gradient(DrawContext ctx, int x, int y, int w, int h, int radius, int from, int to) {
-        int g = (int) Math.max(1, MinecraftClient.getInstance().getWindow().getScaleFactor());
         var m = ctx.getMatrices();
+        // учитываем увеличение меню, иначе углы выходят пиксельными
+        int g = (int) Math.max(1, Math.ceil(MinecraftClient.getInstance().getWindow().getScaleFactor() * m.m00()));
         m.pushMatrix();
         m.scale(1f / g, 1f / g);
         int W = w * g, H = h * g, R = Math.min(radius * g, Math.min(W, H) / 2);

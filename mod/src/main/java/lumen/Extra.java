@@ -22,8 +22,12 @@ public final class Extra {
     private static double speed, lastX, lastZ;
 
     static void toggled(String key) {
+        try {
         String name = Menu.title(key);
         if (name != null && Config.on("notify")) notes.add(new Note(name + (Config.on(key) ? "  включено" : "  выключено"), System.currentTimeMillis()));
+        } catch (Exception e) {
+            System.err.println("Lumen notify: " + e);
+        }
     }
     static void hit(LivingEntity e) {
         target = e;
