@@ -12,7 +12,7 @@ import org.lwjgl.system.MemoryUtil;
 
 /** Живой фон меню: кадры из видео по кругу, без звука. */
 final class Background {
-    static final int W = 640, H = 360;
+    static final int W = 1280, H = 720;
     static final Identifier ID = Identifier.of("lumen", "live_bg");
     private static NativeImageBackedTexture texture;
     private static byte[][] frames;
@@ -63,6 +63,7 @@ final class Background {
             if (texture == null) {
                 texture = new NativeImageBackedTexture(() -> "lumen_bg", new NativeImage(W, H, false));
                 MinecraftClient.getInstance().getTextureManager().registerTexture(ID, texture);
+                texture.setFilter(true, false); // сглаживание при растягивании
             }
             NativeImage image = texture.getImage();
             for (int y = 0; y < H; y++)

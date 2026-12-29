@@ -193,7 +193,7 @@ class Menu extends Screen {
         ctx.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, net.minecraft.util.Identifier.of("lumen", "icon.png"),
                 x + 8, y + 9, 0, 0, 18, 18, 18, 18);
         Ui.text(ctx, "LumenClient", x + 29, y + 9, 0xFFFFFFFF);
-        Ui.text(ctx, "v3", x + 29, y + 20, Config.color());
+        Ui.text(ctx, "v4", x + 29, y + 20, Config.color());
         for (int i = 0; i < TABS.length; i++) {
             int ty = y + 38 + i * 24 + (i >= 5 ? 8 : 0);
             if (i == tab) Ui.gradient(ctx, x + 6, ty, 80, 20, 6, Config.color(), Config.color2());

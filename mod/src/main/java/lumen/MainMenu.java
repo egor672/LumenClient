@@ -76,6 +76,8 @@ class MainMenu extends Screen {
         Ui.round(ctx, 6 + Config.num("menuBg", 1, 0, 6) * 20 + 3, 23, 11, 2, 1, 0xFFFFFFFF);
         int cx = width / 2, cy = height / 2;
         if (!accounts) {
+            // тёмная подложка, чтобы L и кнопки читались на светлом фоне
+            Ui.round(ctx, cx - 60, cy - 56, 120, 120, 12, 0x99000008);
             ctx.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of("lumen", "icon.png"), cx - 12, cy - 48, 0, 0, 24, 24, 24, 24);
             text(ctx, "L U M E N", cx - width("L U M E N") / 2, cy - 18, 0xFFFFFFFF);
             button(ctx, cx - 50, cy, 100, "Одиночная игра", mx, my);
