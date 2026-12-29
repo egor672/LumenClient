@@ -1,3 +1,4 @@
 {"schemaVersion":1,"id":"lumen","version":"1.0.0","name":"Lumen","environment":"client",
 "icon":"assets/lumen/icon.png","entrypoints":{"client":["lumen.LumenHud"]},
+"mixins":["lumen.mixins.json"],
 "depends":{"minecraft":"~1.21.8","fabricloader":">=0.16","fabric-api":"*"}}
